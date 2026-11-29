@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
 
     <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
-        <title>osxphotos._constants - osxphotos 0.78.1 documentation</title>
+        <title>osxphotos._constants - osxphotos 0.78.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">osxphotos 0.78.1 documentation</div></a>
+      <a href="../../index.html"><div class="brand">osxphotos 0.78.2 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">osxphotos 0.78.1 documentation</span>
+  <span class="sidebar-brand-text">osxphotos 0.78.2 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -247,12 +247,14 @@
 <span class="n">OSXPHOTOS_URL</span> <span class="o">=</span> <span class="s2">"https://github.com/RhetTbull/osxphotos"</span>
 
 <span class="c1"># which Photos library database versions have been tested</span>
+<span class="c1"># Photos 1.0 (10.10.5) == 477 (zero-padded to "0477" by get_db_version)</span>
+<span class="c1"># Photos 1.5 (10.11.6) == 1801</span>
 <span class="c1"># Photos 2.0 (10.12.6) == 2622</span>
 <span class="c1"># Photos 3.0 (10.13.6) == 3301</span>
 <span class="c1"># Photos 4.0 (10.14.5) == 4016</span>
 <span class="c1"># Photos 4.0 (10.14.6) == 4025</span>
 <span class="c1"># Photos 5.0+ (10.15.0) == 6000 or 5001</span>
-<span class="n">_TESTED_DB_VERSIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"6000"</span><span class="p">,</span> <span class="s2">"5001"</span><span class="p">,</span> <span class="s2">"4025"</span><span class="p">,</span> <span class="s2">"4016"</span><span class="p">,</span> <span class="s2">"3301"</span><span class="p">,</span> <span class="s2">"2622"</span><span class="p">]</span>
+<span class="n">_TESTED_DB_VERSIONS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"6000"</span><span class="p">,</span> <span class="s2">"5001"</span><span class="p">,</span> <span class="s2">"4025"</span><span class="p">,</span> <span class="s2">"4016"</span><span class="p">,</span> <span class="s2">"3301"</span><span class="p">,</span> <span class="s2">"2622"</span><span class="p">,</span> <span class="s2">"1801"</span><span class="p">,</span> <span class="s2">"0477"</span><span class="p">]</span>
 
 <span class="c1"># database model versions (applies to Photos 5+)</span>
 <span class="c1"># these come from PLModelVersion key in binary plist in Z_METADATA.Z_PLIST</span>
@@ -275,6 +277,12 @@
 <span class="p">]</span>
 
 <span class="n">_IPHOTO_VERSION</span> <span class="o">=</span> <span class="s2">"0000"</span>
+
+<span class="c1"># Photos 1.x (macOS 10.10.3 - 10.11) stores library data in several databases</span>
+<span class="c1"># (Library.apdb, Person.db, ImageProxies.apdb, Properties.apdb...) rather than photos.db</span>
+<span class="c1"># The library version is stored in metaSchema.db (LiGlobals.libraryVersion)</span>
+<span class="n">_PHOTOS_1_0_VERSION</span> <span class="o">=</span> <span class="s2">"0477"</span>  <span class="c1"># Photos 1.0.1 on 10.10.5</span>
+<span class="n">_PHOTOS_1_VERSION</span> <span class="o">=</span> <span class="s2">"1801"</span>  <span class="c1"># Photos 1.5 on 10.11.6</span>
 
 <span class="n">_PHOTOS_2_VERSION</span> <span class="o">=</span> <span class="s2">"2622"</span>
 
@@ -591,6 +599,10 @@
 
 <span class="c1"># Photos 5 has persons who are empty string if unidentified face</span>
 <span class="n">_UNKNOWN_PERSON</span> <span class="o">=</span> <span class="s2">"_UNKNOWN_"</span>
+
+<span class="c1"># Photos 1.x: faces not assigned to a person have RKFace.personId = 0 with no RKPerson record;</span>
+<span class="c1"># osxphotos assigns these to a synthetic unknown person with this primary key</span>
+<span class="n">_PHOTOS_1_UNKNOWN_PERSON_PK</span> <span class="o">=</span> <span class="mi">0</span>
 
 <span class="c1"># photos with no reverse geolocation info (place)</span>
 <span class="n">_UNKNOWN_PLACE</span> <span class="o">=</span> <span class="s2">"_UNKNOWN_"</span>
@@ -1037,7 +1049,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=70c2774c"></script>
+</div><script src="../../_static/documentation_options.js?v=473afd26"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

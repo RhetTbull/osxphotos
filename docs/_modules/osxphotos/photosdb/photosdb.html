@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
 
     <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
-        <title>osxphotos.photosdb.photosdb - osxphotos 0.78.1 documentation</title>
+        <title>osxphotos.photosdb.photosdb - osxphotos 0.78.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">osxphotos 0.78.1 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">osxphotos 0.78.2 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">osxphotos 0.78.1 documentation</span>
+  <span class="sidebar-brand-text">osxphotos 0.78.2 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -252,6 +252,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">unicodedata</span><span class="w"> </span><span class="kn">import</span> <span class="n">normalize</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">rich</span><span class="w"> </span><span class="kn">import</span> <span class="nb">print</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">utitools</span><span class="w"> </span><span class="kn">import</span> <span class="n">conforms_to_uti</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">osxphotos.platform</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_and_warn_macos_version</span>
 
@@ -259,6 +260,7 @@
     <span class="n">_DB_TABLE_NAMES</span><span class="p">,</span>
     <span class="n">_MOVIE_TYPE</span><span class="p">,</span>
     <span class="n">_PHOTO_TYPE</span><span class="p">,</span>
+    <span class="n">_PHOTOS_1_UNKNOWN_PERSON_PK</span><span class="p">,</span>
     <span class="n">_PHOTOS_3_VERSION</span><span class="p">,</span>
     <span class="n">_PHOTOS_4_ALBUM_KIND</span><span class="p">,</span>
     <span class="n">_PHOTOS_4_ALBUM_TYPE_ALBUM</span><span class="p">,</span>
@@ -296,8 +298,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">..uti</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_uti_for_extension</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_file_exists</span><span class="p">,</span> <span class="n">get_last_library_path</span><span class="p">,</span> <span class="n">noop</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.photosdb_utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">create_photos1_merged_db</span><span class="p">,</span>
+    <span class="n">get_db_path_for_library</span><span class="p">,</span>
     <span class="n">get_db_version</span><span class="p">,</span>
     <span class="n">get_model_version</span><span class="p">,</span>
+    <span class="n">get_photos1_library_root</span><span class="p">,</span>
     <span class="n">get_photos_version_from_model</span><span class="p">,</span>
     <span class="n">uti_for_compact_uti</span><span class="p">,</span>
     <span class="n">uti_if_raw</span><span class="p">,</span>
@@ -547,6 +552,10 @@
         <span class="c1"># Dict to hold data on imports for Photos &lt;= 4</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_db_import_group</span> <span class="o">=</span> <span class="p">{}</span>
 
+        <span class="c1"># Dict to hold data on RKModelResource for Photos 1.x</span>
+        <span class="c1"># key is RKModelResource.modelId, value is tuple of (resourceUuid, filename)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_db_photos1_resources</span> <span class="o">=</span> <span class="p">{}</span>
+
         <span class="c1"># Dict to hold syndication info for Photos &gt;= 7</span>
         <span class="c1"># key is UUID and value is dict of syndication info</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_db_syndication_uuid</span> <span class="o">=</span> <span class="p">{}</span>
@@ -558,7 +567,9 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_process_database5</span><span class="p">()</span>
 
-        <span class="bp">self</span><span class="o">.</span><span class="n">_db_connection</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_db_connection</span><span class="p">()</span>
+        <span class="c1"># shared connection used for all queries after the database is processed;</span>
+        <span class="c1"># may already have been created by execute() during processing</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_db_connection</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_source</span> <span class="o">=</span> <span class="s2">"Photos"</span>
 
@@ -587,6 +598,11 @@
 
         <span class="n">dbfile</span><span class="p">:</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">dbfile</span><span class="p">)</span>
         <span class="n">dbfile</span> <span class="o">=</span> <span class="n">dbfile</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">absolute</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="n">photos1_root</span> <span class="o">:=</span> <span class="n">get_photos1_library_root</span><span class="p">(</span><span class="n">dbfile</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_find_database_photos1</span><span class="p">(</span><span class="n">photos1_root</span><span class="p">,</span> <span class="n">library_path</span><span class="p">)</span>
+            <span class="k">return</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">_dbfile</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbfile_actual</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
         <span class="n">photos_5</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">if</span> <span class="n">dbfile</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
@@ -708,6 +724,31 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">_masters_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_masters_path</span><span class="p">)</span>
 
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_library_path</span><span class="si">=}</span><span class="s2">,</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_masters_path</span><span class="si">=}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_find_database_photos1</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">library_root</span><span class="p">:</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">,</span> <span class="n">library_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Initialize internal database variables for a Photos 1.x library</span>
+
+<span class="sd">        Photos 1.x stores library data in several databases (Library.apdb, Person.db, ...)</span>
+<span class="sd">        These are merged into a single temporary database (self._tmp_db) which can then be</span>
+<span class="sd">        processed by _process_database4 like a Photos 2-4 photos.db database.</span>
+<span class="sd">        """</span>
+        <span class="n">verbose</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verbose</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dbfile</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">get_db_path_for_library</span><span class="p">(</span><span class="n">library_root</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_dbfile_actual</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbfile</span>
+        <span class="n">verbose</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Processing database </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_filepath</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dbfile</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_tmp_db</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">create_photos1_merged_db</span><span class="p">(</span><span class="n">library_root</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tempdir_name</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_db_version</span> <span class="o">=</span> <span class="n">get_db_version</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tmp_db</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_photos_ver</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_model_ver</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># only set for Photos 5+</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_library_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
+            <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">library_path</span><span class="p">)</span> <span class="k">if</span> <span class="n">library_path</span> <span class="k">else</span> <span class="n">library_root</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_masters_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_library_path</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"Masters"</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_dbfile</span><span class="si">=}</span><span class="s2">, </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_tmp_db</span><span class="si">=}</span><span class="s2">, </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_library_path</span><span class="si">=}</span><span class="s2">, </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_masters_path</span><span class="si">=}</span><span class="s2">"</span>
+        <span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">keywords_as_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -992,20 +1033,37 @@
 
         <span class="p">(</span><span class="n">conn</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="o">=</span> <span class="n">sqlite_open_ro</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tmp_db</span><span class="p">)</span>
 
+        <span class="c1"># Photos 1.x schema differs from Photos 2-4 in a few places; see _find_database_photos1</span>
+        <span class="n">photos1</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_photos_ver</span> <span class="o">==</span> <span class="mi">1</span>
+
         <span class="c1"># get info to associate persons with photos</span>
         <span class="c1"># then get detected faces in each photo and link to persons</span>
         <span class="n">verbose</span><span class="p">(</span><span class="s2">"Processing persons in photos."</span><span class="p">)</span>
-        <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">            </span><span class="sd">""" SELECT</span>
-<span class="sd">                RKPerson.modelID,</span>
-<span class="sd">                RKPerson.uuid,</span>
-<span class="sd">                RKPerson.name,</span>
-<span class="sd">                RKPerson.faceCount,</span>
-<span class="sd">                RKPerson.displayName,</span>
-<span class="sd">                RKPerson.representativeFaceId</span>
-<span class="sd">                FROM RKPerson</span>
-<span class="sd">            """</span>
-        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">photos1</span><span class="p">:</span>
+            <span class="c1"># Photos 1.x RKPerson does not have faceCount or displayName</span>
+            <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                </span><span class="sd">""" SELECT</span>
+<span class="sd">                    RKPerson.modelID,</span>
+<span class="sd">                    RKPerson.uuid,</span>
+<span class="sd">                    RKPerson.name,</span>
+<span class="sd">                    (SELECT COUNT(*) FROM RKFace WHERE RKFace.personId = RKPerson.modelId),</span>
+<span class="sd">                    NULL,</span>
+<span class="sd">                    RKPerson.representativeFaceId</span>
+<span class="sd">                    FROM RKPerson</span>
+<span class="sd">                """</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                </span><span class="sd">""" SELECT</span>
+<span class="sd">                    RKPerson.modelID,</span>
+<span class="sd">                    RKPerson.uuid,</span>
+<span class="sd">                    RKPerson.name,</span>
+<span class="sd">                    RKPerson.faceCount,</span>
+<span class="sd">                    RKPerson.displayName,</span>
+<span class="sd">                    RKPerson.representativeFaceId</span>
+<span class="sd">                    FROM RKPerson</span>
+<span class="sd">                """</span>
+            <span class="p">)</span>
 
         <span class="c1"># 0     RKPerson.modelID,</span>
         <span class="c1"># 1     RKPerson.uuid,</span>
@@ -1038,18 +1096,49 @@
             <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_dbpersons_fullname</span><span class="p">[</span><span class="n">fullname</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">pk</span><span class="p">]</span>
 
+        <span class="k">if</span> <span class="n">photos1</span><span class="p">:</span>
+            <span class="c1"># Photos 1.x stores faces that haven't been assigned to a person with personId = 0</span>
+            <span class="c1"># and there's no corresponding RKPerson record; Photos 2+ creates an unnamed person for these</span>
+            <span class="c1"># so add an unnamed person to be consistent with later versions</span>
+            <span class="n">unknown_count</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                </span><span class="sd">""" SELECT COUNT(*) FROM RKFace</span>
+<span class="sd">                    WHERE personId NOT IN (SELECT modelId FROM RKPerson) """</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">unknown_count</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_dbpersons_pk</span><span class="p">[</span><span class="n">_PHOTOS_1_UNKNOWN_PERSON_PK</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                    <span class="s2">"pk"</span><span class="p">:</span> <span class="n">_PHOTOS_1_UNKNOWN_PERSON_PK</span><span class="p">,</span>
+                    <span class="s2">"uuid"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="s2">"fullname"</span><span class="p">:</span> <span class="n">_UNKNOWN_PERSON</span><span class="p">,</span>
+                    <span class="s2">"facecount"</span><span class="p">:</span> <span class="n">unknown_count</span><span class="p">,</span>
+                    <span class="s2">"keyface"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="s2">"displayname"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="s2">"photo_uuid"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="s2">"keyface_uuid"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="s2">"type"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># Photos 5+</span>
+                    <span class="s2">"manualorder"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>  <span class="c1"># Photos 5+</span>
+                <span class="p">}</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_dbpersons_fullname</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">_UNKNOWN_PERSON</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">_PHOTOS_1_UNKNOWN_PERSON_PK</span>
+                <span class="p">)</span>
+
         <span class="c1"># get info on key face</span>
+        <span class="c1"># Photos 1.x RKFace.imageId is RKVersion.uuid; in Photos 2-4 RKFace.imageModelId is RKVersion.modelId</span>
+        <span class="n">face_version_join</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"RKVersion.uuid = RKFace.imageId"</span>
+            <span class="k">if</span> <span class="n">photos1</span>
+            <span class="k">else</span> <span class="s2">"RKVersion.modelId = RKFace.imageModelId"</span>
+        <span class="p">)</span>
         <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">            </span><span class="sd">""" SELECT</span>
-<span class="sd">                RKPerson.modelID,</span>
-<span class="sd">                RKPerson.representativeFaceId,</span>
-<span class="sd">                RKVersion.uuid,</span>
-<span class="sd">                RKFace.uuid</span>
-<span class="sd">                FROM RKPerson, RKFace, RKVersion</span>
-<span class="sd">                WHERE</span>
-<span class="sd">                RKFace.modelId = RKPerson.representativeFaceId AND</span>
-<span class="sd">                RKVersion.modelId = RKFace.ImageModelId</span>
-<span class="sd">            """</span>
+            <span class="sa">f</span><span class="s2">""" SELECT</span>
+<span class="s2">                RKPerson.modelID,</span>
+<span class="s2">                RKPerson.representativeFaceId,</span>
+<span class="s2">                RKVersion.uuid,</span>
+<span class="s2">                RKFace.uuid</span>
+<span class="s2">                FROM RKPerson, RKFace, RKVersion</span>
+<span class="s2">                WHERE</span>
+<span class="s2">                RKFace.modelId = RKPerson.representativeFaceId AND</span>
+<span class="s2">                </span><span class="si">{</span><span class="n">face_version_join</span><span class="si">}</span>
+<span class="s2">            """</span>
         <span class="p">)</span>
 
         <span class="c1"># 0     RKPerson.modelID,</span>
@@ -1067,18 +1156,31 @@
 
         <span class="c1"># get information on detected faces</span>
         <span class="n">verbose</span><span class="p">(</span><span class="s2">"Processing detected faces in photos."</span><span class="p">)</span>
-        <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">            </span><span class="sd">""" SELECT</span>
-<span class="sd">                RKPerson.modelID,</span>
-<span class="sd">                RKVersion.uuid</span>
-<span class="sd">                FROM</span>
-<span class="sd">                RKFace, RKPerson, RKVersion, RKMaster</span>
-<span class="sd">                WHERE</span>
-<span class="sd">                RKFace.personID = RKperson.modelID AND</span>
-<span class="sd">                RKVersion.modelId = RKFace.ImageModelId AND</span>
-<span class="sd">                RKVersion.masterUuid = RKMaster.uuid</span>
-<span class="sd">            """</span>
-        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">photos1</span><span class="p">:</span>
+            <span class="c1"># faces not assigned to a person are assigned to the unknown person</span>
+            <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">""" SELECT</span>
+<span class="s2">                    COALESCE(RKPerson.modelID, </span><span class="si">{</span><span class="n">_PHOTOS_1_UNKNOWN_PERSON_PK</span><span class="si">}</span><span class="s2">),</span>
+<span class="s2">                    RKVersion.uuid</span>
+<span class="s2">                    FROM RKFace</span>
+<span class="s2">                    LEFT JOIN RKPerson ON RKFace.personID = RKPerson.modelID</span>
+<span class="s2">                    JOIN RKVersion ON </span><span class="si">{</span><span class="n">face_version_join</span><span class="si">}</span>
+<span class="s2">                    JOIN RKMaster ON RKVersion.masterUuid = RKMaster.uuid</span>
+<span class="s2">                """</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">                </span><span class="sd">""" SELECT</span>
+<span class="sd">                    RKPerson.modelID,</span>
+<span class="sd">                    RKVersion.uuid</span>
+<span class="sd">                    FROM</span>
+<span class="sd">                    RKFace, RKPerson, RKVersion, RKMaster</span>
+<span class="sd">                    WHERE</span>
+<span class="sd">                    RKFace.personID = RKperson.modelID AND</span>
+<span class="sd">                    RKVersion.modelId = RKFace.ImageModelId AND</span>
+<span class="sd">                    RKVersion.masterUuid = RKMaster.uuid</span>
+<span class="sd">                """</span>
+            <span class="p">)</span>
 
         <span class="c1"># 0     RKPerson.modelID</span>
         <span class="c1"># 1     RKVersion.uuid</span>
@@ -1263,40 +1365,47 @@
         <span class="k">for</span> <span class="n">vol</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_dbvolumes</span><span class="p">[</span><span class="n">vol</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="n">vol</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
+        <span class="c1"># Photos 1.x RKMaster does not have volumeId but does have fileVolumeUuid</span>
+        <span class="n">master_volume_id</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"(SELECT RKVolume.modelId FROM RKVolume WHERE RKVolume.uuid = RKMaster.fileVolumeUuid)"</span>
+            <span class="k">if</span> <span class="n">photos1</span>
+            <span class="k">else</span> <span class="s2">"RKMaster.volumeId"</span>
+        <span class="p">)</span>
+
         <span class="c1"># Get photo details</span>
         <span class="n">verbose</span><span class="p">(</span><span class="s2">"Processing photo details."</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_db_version</span> <span class="o">&lt;</span> <span class="n">_PHOTOS_3_VERSION</span><span class="p">:</span>
             <span class="c1"># Photos &lt; 3.0 doesn't have RKVersion.selfPortrait (selfie)</span>
             <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">                </span><span class="sd">""" SELECT RKVersion.uuid, RKVersion.modelId, RKVersion.masterUuid, RKVersion.filename,</span>
-<span class="sd">                    RKVersion.lastmodifieddate, RKVersion.imageDate, RKVersion.mainRating,</span>
-<span class="sd">                    RKVersion.hasAdjustments, RKVersion.hasKeywords, RKVersion.imageTimeZoneOffsetSeconds,</span>
-<span class="sd">                    RKMaster.volumeId, RKMaster.imagePath, RKVersion.extendedDescription, RKVersion.name,</span>
-<span class="sd">                    RKMaster.isMissing, RKMaster.originalFileName, RKVersion.isFavorite, RKVersion.isHidden,</span>
-<span class="sd">                    RKVersion.latitude, RKVersion.longitude,</span>
-<span class="sd">                    RKVersion.adjustmentUuid, RKVersion.type, RKMaster.UTI,</span>
-<span class="sd">                    RKVersion.burstUuid, RKVersion.burstPickType,</span>
-<span class="sd">                    RKVersion.specialType, RKMaster.modelID, null, RKVersion.momentUuid,</span>
-<span class="sd">                    RKVersion.rawMasterUuid,</span>
-<span class="sd">                    RKVersion.nonRawMasterUuid,</span>
-<span class="sd">                    RKMaster.alternateMasterUuid,</span>
-<span class="sd">                    RKVersion.isInTrash,</span>
-<span class="sd">                    RKVersion.processedHeight,</span>
-<span class="sd">                    RKVersion.processedWidth,</span>
-<span class="sd">                    RKVersion.orientation,</span>
-<span class="sd">                    RKMaster.height,</span>
-<span class="sd">                    RKMaster.width,</span>
-<span class="sd">                    RKMaster.orientation,</span>
-<span class="sd">                    RKMaster.fileSize,</span>
-<span class="sd">                    RKVersion.subType,</span>
-<span class="sd">                    RKVersion.inTrashDate,</span>
-<span class="sd">                    RKVersion.showInLibrary,</span>
-<span class="sd">                    RKMaster.fileIsReference,</span>
-<span class="sd">                    RKMaster.importGroupUuid,</span>
-<span class="sd">                    RKMaster.fingerprint,</span>
-<span class="sd">                    RKVersion.imageTimeZoneName</span>
-<span class="sd">                    FROM RKVersion, RKMaster</span>
-<span class="sd">                    WHERE RKVersion.masterUuid = RKMaster.uuid"""</span>
+                <span class="sa">f</span><span class="s2">""" SELECT RKVersion.uuid, RKVersion.modelId, RKVersion.masterUuid, RKVersion.filename,</span>
+<span class="s2">                    RKVersion.lastmodifieddate, RKVersion.imageDate, RKVersion.mainRating,</span>
+<span class="s2">                    RKVersion.hasAdjustments, RKVersion.hasKeywords, RKVersion.imageTimeZoneOffsetSeconds,</span>
+<span class="s2">                    </span><span class="si">{</span><span class="n">master_volume_id</span><span class="si">}</span><span class="s2">, RKMaster.imagePath, RKVersion.extendedDescription, RKVersion.name,</span>
+<span class="s2">                    RKMaster.isMissing, RKMaster.originalFileName, RKVersion.isFavorite, RKVersion.isHidden,</span>
+<span class="s2">                    RKVersion.latitude, RKVersion.longitude,</span>
+<span class="s2">                    RKVersion.adjustmentUuid, RKVersion.type, RKMaster.UTI,</span>
+<span class="s2">                    RKVersion.burstUuid, RKVersion.burstPickType,</span>
+<span class="s2">                    RKVersion.specialType, RKMaster.modelID, null, RKVersion.momentUuid,</span>
+<span class="s2">                    RKVersion.rawMasterUuid,</span>
+<span class="s2">                    RKVersion.nonRawMasterUuid,</span>
+<span class="s2">                    RKMaster.alternateMasterUuid,</span>
+<span class="s2">                    RKVersion.isInTrash,</span>
+<span class="s2">                    RKVersion.processedHeight,</span>
+<span class="s2">                    RKVersion.processedWidth,</span>
+<span class="s2">                    RKVersion.orientation,</span>
+<span class="s2">                    RKMaster.height,</span>
+<span class="s2">                    RKMaster.width,</span>
+<span class="s2">                    RKMaster.orientation,</span>
+<span class="s2">                    RKMaster.fileSize,</span>
+<span class="s2">                    RKVersion.subType,</span>
+<span class="s2">                    RKVersion.inTrashDate,</span>
+<span class="s2">                    RKVersion.showInLibrary,</span>
+<span class="s2">                    RKMaster.fileIsReference,</span>
+<span class="s2">                    RKMaster.importGroupUuid,</span>
+<span class="s2">                    RKMaster.fingerprint,</span>
+<span class="s2">                    RKVersion.imageTimeZoneName</span>
+<span class="s2">                    FROM RKVersion, RKMaster</span>
+<span class="s2">                    WHERE RKVersion.masterUuid = RKMaster.uuid"""</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
@@ -1437,9 +1546,12 @@
 
             <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"UTI"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">22</span><span class="p">]</span>
 
+            <span class="k">if</span> <span class="n">photos1</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_photos1_fix_unsupported_type</span><span class="p">(</span><span class="n">uuid</span><span class="p">,</span> <span class="n">row</span><span class="p">[</span><span class="mi">11</span><span class="p">]</span> <span class="ow">or</span> <span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+
             <span class="c1"># The UTI in RKMaster will always be UTI of the original</span>
             <span class="c1"># Unlike Photos 5 which changes the UTI to match latest edit</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"UTI_original"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">22</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"UTI_original"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"UTI"</span><span class="p">]</span>
 
             <span class="c1"># UTI edited will be read from RKModelResource</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"UTI_edited"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
@@ -1582,20 +1694,20 @@
         <span class="c1"># get additional details from RKMaster, needed for RAW processing</span>
         <span class="n">verbose</span><span class="p">(</span><span class="s2">"Processing additional photo details."</span><span class="p">)</span>
         <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">            </span><span class="sd">""" SELECT</span>
-<span class="sd">                RKMaster.uuid,</span>
-<span class="sd">                RKMaster.volumeId,</span>
-<span class="sd">                RKMaster.imagePath,</span>
-<span class="sd">                RKMaster.isMissing,</span>
-<span class="sd">                RKMaster.originalFileName,</span>
-<span class="sd">                RKMaster.UTI,</span>
-<span class="sd">                RKMaster.modelID,</span>
-<span class="sd">                RKMaster.fileSize,</span>
-<span class="sd">                RKMaster.isTrulyRaw,</span>
-<span class="sd">                RKMaster.alternateMasterUuid,</span>
-<span class="sd">                RKMaster.filename</span>
-<span class="sd">                FROM RKMaster</span>
-<span class="sd">            """</span>
+            <span class="sa">f</span><span class="s2">""" SELECT</span>
+<span class="s2">                RKMaster.uuid,</span>
+<span class="s2">                </span><span class="si">{</span><span class="n">master_volume_id</span><span class="si">}</span><span class="s2">,</span>
+<span class="s2">                RKMaster.imagePath,</span>
+<span class="s2">                RKMaster.isMissing,</span>
+<span class="s2">                RKMaster.originalFileName,</span>
+<span class="s2">                RKMaster.UTI,</span>
+<span class="s2">                RKMaster.modelID,</span>
+<span class="s2">                RKMaster.fileSize,</span>
+<span class="s2">                RKMaster.isTrulyRaw,</span>
+<span class="s2">                RKMaster.alternateMasterUuid,</span>
+<span class="s2">                RKMaster.filename</span>
+<span class="s2">                FROM RKMaster</span>
+<span class="s2">            """</span>
         <span class="p">)</span>
 
         <span class="c1"># Order of results:</span>
@@ -1627,15 +1739,29 @@
             <span class="n">info</span><span class="p">[</span><span class="s2">"filename"</span><span class="p">]</span> <span class="o">=</span> <span class="n">normalize_unicode</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">10</span><span class="p">])</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos_master</span><span class="p">[</span><span class="n">uuid</span><span class="p">]</span> <span class="o">=</span> <span class="n">info</span>
 
+        <span class="k">if</span> <span class="n">photos1</span><span class="p">:</span>
+            <span class="c1"># Photos 1.x RKModelResource has no UTI column but does have the resource's filename</span>
+            <span class="c1"># Resources are stored in resources/modelresources/ and the path is</span>
+            <span class="c1"># determined by the resourceUuid and filename; see PhotosDB._photos1_resource_path</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_db_photos1_resources</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span> <span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">normalize_unicode</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">]))</span>
+                <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+                    <span class="s2">"SELECT modelId, resourceUuid, filename FROM RKModelResource"</span>
+                <span class="p">)</span>
+            <span class="p">}</span>
+            <span class="n">model_resource_uti</span> <span class="o">=</span> <span class="s2">"NULL"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">model_resource_uti</span> <span class="o">=</span> <span class="s2">"RKModelResource.UTI"</span>
+
         <span class="c1"># get details needed to find path of the edited photos</span>
         <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">            </span><span class="sd">""" SELECT RKVersion.uuid, RKVersion.adjustmentUuid, RKModelResource.modelId,</span>
-<span class="sd">                RKModelResource.resourceTag, RKModelResource.UTI, RKVersion.specialType,</span>
-<span class="sd">                RKModelResource.attachedModelType, RKModelResource.resourceType</span>
-<span class="sd">                FROM RKVersion</span>
-<span class="sd">                JOIN RKModelResource on RKModelResource.attachedModelId = RKVersion.modelId</span>
-<span class="sd">                ORDER BY RKModelResource.modelId</span>
-<span class="sd">            """</span>
+            <span class="sa">f</span><span class="s2">""" SELECT RKVersion.uuid, RKVersion.adjustmentUuid, RKModelResource.modelId,</span>
+<span class="s2">                RKModelResource.resourceTag, </span><span class="si">{</span><span class="n">model_resource_uti</span><span class="si">}</span><span class="s2">, RKVersion.specialType,</span>
+<span class="s2">                RKModelResource.attachedModelType, RKModelResource.resourceType</span>
+<span class="s2">                FROM RKVersion</span>
+<span class="s2">                JOIN RKModelResource on RKModelResource.attachedModelId = RKVersion.modelId</span>
+<span class="s2">                ORDER BY RKModelResource.modelId</span>
+<span class="s2">            """</span>
         <span class="p">)</span>
 
         <span class="c1"># Order of results:</span>
@@ -1650,12 +1776,16 @@
 
         <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
             <span class="n">uuid</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">photos1</span><span class="p">:</span>
+                <span class="c1"># determine UTI from the resource's filename</span>
+                <span class="n">row</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+                <span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_photos1_resource_uti</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
             <span class="k">if</span> <span class="n">uuid</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">:</span>
                 <span class="c1"># get info on adjustments (edits)</span>
                 <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"adjustmentUuid"</span><span class="p">]</span> <span class="o">==</span> <span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]:</span>
                     <span class="k">if</span> <span class="p">(</span>
-                        <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"UNADJUSTEDNONRAW"</span>
-                        <span class="ow">and</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"UNADJUSTED"</span>
+                        <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+                        <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"UNADJUSTEDNONRAW"</span><span class="p">,</span> <span class="s2">"UNADJUSTED"</span><span class="p">,</span> <span class="s2">"UNADJUSTEDRAW"</span><span class="p">)</span>
                         <span class="ow">and</span> <span class="n">row</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span> <span class="o">==</span> <span class="mi">2</span>
                     <span class="p">):</span>
                         <span class="n">resource_type</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">7</span><span class="p">]</span>
@@ -1695,20 +1825,32 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"adjustmentFormatID"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span>
 
         <span class="c1"># get details to find path of live photos</span>
+        <span class="c1"># Photos 1.x RKModelResource has no UTI column so use the filename extension instead</span>
+        <span class="n">live_photo_filter</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"lower(RKModelResource.filename) LIKE '%.mov'"</span>
+            <span class="k">if</span> <span class="n">photos1</span>
+            <span class="k">else</span> <span class="s2">"RKModelResource.UTI = 'com.apple.quicktime-movie'"</span>
+        <span class="p">)</span>
+        <span class="c1"># Photos 1.0 RKModelResource does not have isOnDisk</span>
+        <span class="n">model_resource_is_on_disk</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"RKModelResource.isOnDisk"</span>
+            <span class="k">if</span> <span class="s2">"isOnDisk"</span> <span class="ow">in</span> <span class="n">sqlite_columns</span><span class="p">(</span><span class="n">conn</span><span class="p">,</span> <span class="s2">"RKModelResource"</span><span class="p">)</span>
+            <span class="k">else</span> <span class="s2">"NULL"</span>
+        <span class="p">)</span>
         <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">            </span><span class="sd">""" SELECT</span>
-<span class="sd">                RKVersion.uuid,</span>
-<span class="sd">                RKModelResource.modelId,</span>
-<span class="sd">                RKModelResource.UTI,</span>
-<span class="sd">                RKVersion.specialType,</span>
-<span class="sd">                RKModelResource.attachedModelType,</span>
-<span class="sd">                RKModelResource.resourceType,</span>
-<span class="sd">                RKModelResource.isOnDisk</span>
-<span class="sd">                FROM RKVersion</span>
-<span class="sd">                INNER JOIN RKMaster on RKVersion.masterUuid = RKMaster.uuid</span>
-<span class="sd">                INNER JOIN RKModelResource on RKMaster.modelId = RKModelResource.attachedModelId</span>
-<span class="sd">                WHERE RKModelResource.UTI = 'com.apple.quicktime-movie'</span>
-<span class="sd">              """</span>
+            <span class="sa">f</span><span class="s2">""" SELECT</span>
+<span class="s2">                RKVersion.uuid,</span>
+<span class="s2">                RKModelResource.modelId,</span>
+<span class="s2">                </span><span class="si">{</span><span class="n">model_resource_uti</span><span class="si">}</span><span class="s2">,</span>
+<span class="s2">                RKVersion.specialType,</span>
+<span class="s2">                RKModelResource.attachedModelType,</span>
+<span class="s2">                RKModelResource.resourceType,</span>
+<span class="s2">                </span><span class="si">{</span><span class="n">model_resource_is_on_disk</span><span class="si">}</span>
+<span class="s2">                FROM RKVersion</span>
+<span class="s2">                INNER JOIN RKMaster on RKVersion.masterUuid = RKMaster.uuid</span>
+<span class="s2">                INNER JOIN RKModelResource on RKMaster.modelId = RKModelResource.attachedModelId</span>
+<span class="s2">                WHERE </span><span class="si">{</span><span class="n">live_photo_filter</span><span class="si">}</span>
+<span class="s2">              """</span>
         <span class="p">)</span>
 
         <span class="c1"># Order of results</span>
@@ -1927,6 +2069,64 @@
 
         <span class="c1"># done processing, dump debug data if requested</span>
         <span class="n">verbose</span><span class="p">(</span><span class="s2">"Done processing details from Photos library."</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_photos1_fix_unsupported_type</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uuid</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Set type and UTI from the file extension for files Photos 1.x did not recognize</span>
+
+<span class="sd">        Photos 1.x does not support some newer formats (e.g. HEIC) but these can still be</span>
+<span class="sd">        in the library (e.g. migrated from iPhoto); these have RKVersion.type = 0 and a dynamic UTI</span>
+<span class="sd">        (dyn.xxx) so determine the type and UTI from the file's extension.</span>
+<span class="sd">        """</span>
+        <span class="n">info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">]</span>
+        <span class="n">uti</span> <span class="o">=</span> <span class="n">info</span><span class="p">[</span><span class="s2">"UTI"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">uti</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"dyn."</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">filename</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span>
+            <span class="n">ext_uti</span> <span class="o">:=</span> <span class="n">get_uti_for_extension</span><span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">uti</span> <span class="ow">or</span> <span class="n">uti</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"dyn."</span><span class="p">):</span>
+            <span class="n">info</span><span class="p">[</span><span class="s2">"UTI"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ext_uti</span>
+        <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">conforms_to_uti</span><span class="p">(</span><span class="n">ext_uti</span><span class="p">,</span> <span class="s2">"public.image"</span><span class="p">):</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_PHOTO_TYPE</span>
+            <span class="k">elif</span> <span class="n">conforms_to_uti</span><span class="p">(</span><span class="n">ext_uti</span><span class="p">,</span> <span class="s2">"public.movie"</span><span class="p">):</span>
+                <span class="n">info</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_MOVIE_TYPE</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_photos1_resource_uti</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return UTI for a Photos 1.x RKModelResource based on the resource's filename"""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_db_photos1_resources</span><span class="p">[</span><span class="n">model_id</span><span class="p">]</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">filename</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">get_uti_for_extension</span><span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_photos1_resource_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return path to a Photos 1.x RKModelResource (e.g. edited image) or None if not found</span>
+
+<span class="sd">        Photos 1.x stores resources in</span>
+<span class="sd">        resources/modelresources/X/Y/resourceUuid/filename</span>
+<span class="sd">        where X and Y are the ordinal values of the first and second characters of resourceUuid</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">model_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">resource_uuid</span><span class="p">,</span> <span class="n">filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_db_photos1_resources</span><span class="p">[</span><span class="n">model_id</span><span class="p">]</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">resource_uuid</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">filename</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">resource_uuid</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_library_path</span><span class="p">,</span>
+            <span class="s2">"resources"</span><span class="p">,</span>
+            <span class="s2">"modelresources"</span><span class="p">,</span>
+            <span class="nb">str</span><span class="p">(</span><span class="nb">ord</span><span class="p">(</span><span class="n">resource_uuid</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span>
+            <span class="nb">str</span><span class="p">(</span><span class="nb">ord</span><span class="p">(</span><span class="n">resource_uuid</span><span class="p">[</span><span class="mi">1</span><span class="p">])),</span>
+            <span class="n">resource_uuid</span><span class="p">,</span>
+            <span class="n">filename</span><span class="p">,</span>
+        <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_album_folder_hierarchy_4</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uuid</span><span class="p">,</span> <span class="n">folders</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Recursively build folder/album hierarchy</span>
@@ -3071,7 +3271,7 @@
 <span class="w">        </span><span class="sd">"""Return the Core Data entity number for CollectionShare records in ZSHARE</span>
 <span class="sd">        or None if the database does not have CollectionShare (Photos &lt; 11, macOS &lt; 26)</span>
 <span class="sd">        """</span>
-        <span class="n">_</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_db_connection</span><span class="p">()</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_db_connection</span><span class="p">()</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">row</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
                 <span class="s2">"SELECT Z_ENT FROM Z_PRIMARYKEY WHERE Z_NAME = 'CollectionShare'"</span>
@@ -3090,7 +3290,7 @@
 <span class="sd">        are filtered by the CollectionShare entity. Assets reference their shared</span>
 <span class="sd">        album via ZASSET.ZCOLLECTIONSHARE.</span>
 <span class="sd">        """</span>
-        <span class="n">_</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_db_connection</span><span class="p">()</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_db_connection</span><span class="p">()</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
 
         <span class="n">asset_table</span> <span class="o">=</span> <span class="n">_DB_TABLE_NAMES</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">photos_version</span><span class="p">][</span><span class="s2">"ASSET"</span><span class="p">]</span>
         <span class="n">share_ent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_collection_share_ent</span>
@@ -3205,7 +3405,7 @@
 <span class="sd">        (ZDATASTORESUBTYPE = 8) from the poster frame; the video may not be</span>
 <span class="sd">        downloaded even if the poster frame is.</span>
 <span class="sd">        """</span>
-        <span class="n">_</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_db_connection</span><span class="p">()</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_db_connection</span><span class="p">()</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
         <span class="n">asset_table</span> <span class="o">=</span> <span class="n">_DB_TABLE_NAMES</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">photos_version</span><span class="p">][</span><span class="s2">"ASSET"</span><span class="p">]</span>
         <span class="n">c</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"""SELECT</span>
@@ -3696,14 +3896,26 @@
         <span class="k">return</span> <span class="n">photo_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">options</span><span class="p">)</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_shared_db_connection</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">Connection</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the shared connection to the working copy of the Photos database,</span>
+<span class="sd">        creating it if needed.</span>
+
+<span class="sd">        Code that queries the database repeatedly (for example, once per photo) must</span>
+<span class="sd">        use this connection (or execute()) rather than get_db_connection(): each</span>
+<span class="sd">        sqlite3.Connection is in a reference cycle with its statement cache so an</span>
+<span class="sd">        unclosed connection is only freed by the cyclic garbage collector, which can</span>
+<span class="sd">        leak file descriptors until the process runs out (#2138).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_db_connection"</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_db_connection</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_db_connection</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_db_connection</span>
+
 <div class="viewcode-block" id="PhotosDB.execute">
 <a class="viewcode-back" href="../../../reference.html#osxphotos.PhotosDB.execute">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sql</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">params</span><span class="p">:</span> <span class="n">Any</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">Cursor</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Execute sql statement and return cursor"""</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_db_connection"</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_db_connection</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_db_connection</span><span class="p">()</span>
         <span class="n">params</span> <span class="o">=</span> <span class="n">params</span> <span class="ow">or</span> <span class="p">()</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_db_connection</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">sql</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_db_connection</span><span class="p">()</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">sql</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_duplicate_signature</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uuid</span><span class="p">):</span>
@@ -3769,7 +3981,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=70c2774c"></script>
+</div><script src="../../../_static/documentation_options.js?v=473afd26"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
