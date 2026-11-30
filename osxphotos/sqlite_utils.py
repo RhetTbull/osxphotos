@@ -10,6 +10,7 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
+from typing import Any
 
 from ._constants import SQLITE_CHECK_SAME_THREAD
 from .fileutil import FileUtil, FileUtilMacOS
@@ -55,9 +56,11 @@ class _SQLiteTempCopyConnection(sqlite3.Connection):
 def _sqlite_open_ro(
     dbname: str | pathlib.Path,
     factory: type[sqlite3.Connection] = sqlite3.Connection,
+    **kwargs: Any,
 ) -> tuple[sqlite3.Connection, sqlite3.Cursor]:
     """opens sqlite file dbname in read-only mode
-    returns tuple of (connection, cursor)"""
+    returns tuple of (connection, cursor)
+    kwargs: additional keyword arguments passed to sqlite3.connect()"""
     try:
         dbpath = pathlib.Path(dbname).resolve()
         conn = sqlite3.connect(
@@ -66,6 +69,7 @@ def _sqlite_open_ro(
             uri=True,
             check_same_thread=SQLITE_CHECK_SAME_THREAD,
             factory=factory,
+            **kwargs,
         )
         c = conn.cursor()
     except sqlite3.Error as e:
@@ -77,10 +81,13 @@ def _sqlite_open_ro(
 
 def sqlite_open_ro(
     dbname: str | pathlib.Path,
+    **kwargs: Any,
 ) -> tuple[sqlite3.Connection, sqlite3.Cursor]:
     """opens sqlite file dbname in read-only mode
-    returns tuple of (connection, cursor)"""
-    return _sqlite_open_ro(dbname)
+    returns tuple of (connection, cursor)
+    kwargs: additional keyword arguments passed to sqlite3.connect(),
+    for example cached_statements=0 to disable the statement cache"""
+    return _sqlite_open_ro(dbname, **kwargs)
 
 
 def _sqlite_temp_copy_dbfiles(
