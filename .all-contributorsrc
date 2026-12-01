@@ -1235,6 +1235,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "VamikaSinghal",
+      "name": "Vamika Singhal",
+      "avatar_url": "https://avatars.githubusercontent.com/u/61896668?v=4",
+      "profile": "http://vamikasinghal.com",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 7,
