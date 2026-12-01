@@ -4,9 +4,15 @@ Each sqlite3.Connection is in a reference cycle with its statement cache so a
 connection that is not explicitly closed is only freed by the cyclic garbage
 collector. Opening a new connection per photo therefore leaks file descriptors
 during a large export until the process hits its open file limit.
+
+Also test that the shared connection can be used from several threads at once (#2319).
 """
 
 from __future__ import annotations
+
+import concurrent.futures
+import sqlite3
+import threading
 
 import pytest
 
@@ -71,3 +77,31 @@ def test_tables_no_new_connection(
     table.rows()
     getattr(table, table.columns[0])
     assert connection_count[0] == 0
+
+
+@pytest.mark.skipif(sqlite3.threadsafety != 3, reason="sqlite3 not threadsafe")
+def test_execute_concurrent_same_sql(photosdb: osxphotos.PhotosDB):
+    """Test PhotosDB.execute can run the same SQL from several threads at once (#2319)"""
+    sql = "SELECT ZUUID FROM ZASSET WHERE ZUUID = ?"
+    uuids = [row[0] for row in photosdb.execute("SELECT ZUUID FROM ZASSET")]
+    assert uuids
+
+    max_workers = 8
+    rounds = 200
+    barrier = threading.Barrier(max_workers)
+
+    def query() -> int:
+        """Return count of queries that did not return the requested row"""
+        barrier.wait()
+        wrong = 0
+        for _ in range(rounds):
+            for uuid in uuids:
+                if photosdb.execute(sql, (uuid,)).fetchall() != [(uuid,)]:
+                    wrong += 1
+        return wrong
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = [executor.submit(query) for _ in range(max_workers)]
+        # future.result() raises sqlite3.InterfaceError if a thread hit API misuse
+        wrong = [future.result() for future in futures]
+    assert wrong == [0] * max_workers

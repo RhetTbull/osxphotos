@@ -3655,9 +3655,14 @@ class PhotosDB:
         sqlite3.Connection is in a reference cycle with its statement cache so an
         unclosed connection is only freed by the cyclic garbage collector, which can
         leak file descriptors until the process runs out (#2138).
+
+        The connection is opened with the statement cache disabled: the cache is
+        keyed by SQL text so threads that run the same SQL at once on the shared
+        connection (for example, concurrent PhotoInfo.export() calls) could otherwise
+        be handed the same prepared statement, which is SQLite API misuse (#2319).
         """
         if not getattr(self, "_db_connection", None):
-            self._db_connection, _ = self.get_db_connection()
+            self._db_connection, _ = sqlite_open_ro(self._tmp_db, cached_statements=0)
         return self._db_connection
 
     def execute(self, sql: str, params: Any | None = None) -> sqlite3.Cursor:

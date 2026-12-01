@@ -28,6 +28,16 @@ def test_open_sqlite_ro():
     conn.close()
 
 
+def test_open_sqlite_ro_kwargs():
+    """Test sqlite_open_ro passes keyword arguments to sqlite3.connect"""
+    conn, cur = sqlite_open_ro(
+        DB_UNLOCKED_10_15, cached_statements=0, isolation_level=None
+    )
+    assert conn.isolation_level is None
+    assert cur.execute("SELECT 1").fetchone() == (1,)
+    conn.close()
+
+
 def test_open_sqlite_ro_with_temp_copy_if_locked(tmp_path, monkeypatch):
     db_path = tmp_path / "test.sqlite"
     conn = sqlite3.connect(db_path)
