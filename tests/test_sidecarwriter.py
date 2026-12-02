@@ -24,6 +24,7 @@ PHOTOS_DB = "tests/Test-13.0.0.photoslibrary"
 # Pumkins1 has (almost) all metadata fields
 UUID_ALL_METADATA = "F12384F6-CD17-4151-ACBA-AE0E3688539E"  # Pumkins1.jpg
 UUID_MERGE_KEYWORDS = "1EB2B765-0765-43BA-A90C-0D0580E6172C"  # Pumpkins3.jpg
+UUID_UNNAMED_FACE = "3DD2C897-F19E-4CA6-8C22-B027D5A71907"  # IMG_4547.jpg
 
 # determine if exiftool installed so exiftool tests can be skipped
 try:
@@ -54,6 +55,21 @@ def test_xmp_sidecar_template(photosdb: PhotosDB):
     options = ExportOptions(keyword_template=["FooBar"])
     sidecar = xmp_sidecar(photo=photo, options=options)
     assert "FooBar" in sidecar
+
+
+def test_xmp_sidecar_skips_unnamed_faces(photosdb: PhotosDB):
+    """Test xmp_sidecar excludes unnamed face regions, like the exiftool sidecar (#1626)"""
+    # Pumpkins3 has two named faces (Katie, Suzy) and one unnamed face
+    sidecar = xmp_sidecar(photosdb.get_photo(UUID_MERGE_KEYWORDS), ExportOptions())
+    assert "<mwg-rs:Name></mwg-rs:Name>" not in sidecar
+    assert "<MPReg:PersonDisplayName></MPReg:PersonDisplayName>" not in sidecar
+    assert sidecar.count("<mwg-rs:Type>Face</mwg-rs:Type>") == 2
+    assert sidecar.count("<MPReg:PersonDisplayName>") == 2
+
+    # IMG_4547 has only an unnamed face so no region block should be written
+    sidecar = xmp_sidecar(photosdb.get_photo(UUID_UNNAMED_FACE), ExportOptions())
+    assert "<mwg-rs:Regions" not in sidecar
+    assert "<MP:RegionInfo" not in sidecar
 
 
 @pytest.mark.skipif(exiftool_path is None, reason="exiftool not installed")
