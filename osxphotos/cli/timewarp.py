@@ -552,7 +552,7 @@ def timewarp_cli(
     # If neither uuid nor uuid_from_file is specified, operate over query or selected photos
     if not (uuid or uuid_from_file):
         try:
-            photos = get_photos_for_processing(**kwargs)
+            photos = get_photos_for_processing(library=library, **kwargs)
         except RuntimeError as e:
             echo_error(f"[error]Error getting photos: {e}")
             return 1
@@ -751,7 +751,9 @@ def timewarp_cli(
             if date_added_from_photo:
                 set_photo_date_added_from_photo_(photo, date_added=photo.date)
             if timezone:
-                previous_photo_date = get_photo_date_created(photo)
+                previous_photo_date = get_photo_date_created(
+                    photo, library_path=library
+                )
                 tz_updater.update_photo(photo)
                 if match_time:
                     update_photo_date_time(
