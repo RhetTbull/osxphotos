@@ -84,6 +84,14 @@ dependencies = [
     # See: https://github.com/RhetTbull/osxphotos/issues/1324
     "pyobjc-core>=9.0,<10.0; sys_platform == 'darwin' and platform_release < '22.0' and python_version < '3.12'",
     "pyobjc-core>=10.0; sys_platform == 'darwin' and (platform_release >= '22.0' or python_version >= '3.12')",
+    # PyObjC 13.0/13.1 wheels for Python <= 3.13 link the x86_64 slice of
+    # CoreMedia/_CoreMedia.so to @rpath/libswiftCoreMedia.dylib with no LC_RPATH,
+    # so `import AVFoundation` fails on Intel Macs (and under Rosetta). The arm64
+    # slice and the Python 3.14+ wheels are fine. Every pyobjc-framework 13.x
+    # requires pyobjc-core>=13, so capping pyobjc-core keeps all of PyObjC on 12.x.
+    # Lift this once PyObjC ships fixed wheels.
+    # See: https://github.com/RhetTbull/osxphotos/issues/2305 and #2328
+    "pyobjc-core<13.0; sys_platform == 'darwin' and platform_machine == 'x86_64' and python_version < '3.14'",
     "pyobjc-framework-AppleScriptKit>=9.0,<10.0; sys_platform == 'darwin' and platform_release < '22.0' and python_version < '3.12'",
     "pyobjc-framework-AppleScriptKit>=10.0; sys_platform == 'darwin' and (platform_release >= '22.0' or python_version >= '3.12')",
     "pyobjc-framework-AppleScriptObjC>=9.0,<10.0; sys_platform == 'darwin' and platform_release < '22.0' and python_version < '3.12'",
