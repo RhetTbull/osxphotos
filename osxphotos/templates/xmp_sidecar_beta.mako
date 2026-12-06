@@ -106,7 +106,8 @@
 </%def>
 
 <%def name="mwg_face_regions(photo)">
-    % if photo.face_info:
+    <% faces = [face for face in photo.face_info if face.name and face.mwg_rs_area.w > 0 and face.mwg_rs_area.h > 0] %>
+    % if faces:
     <mwg-rs:Regions rdf:parseType="Resource">
     <mwg-rs:AppliedToDimensions rdf:parseType="Resource">
     <stDim:h>${photo.width if photo.orientation in [5, 6, 7, 8] else photo.height}</stDim:h>
@@ -115,7 +116,7 @@
     </mwg-rs:AppliedToDimensions>
     <mwg-rs:RegionList>
     <rdf:Bag>
-    % for face in [face for face in photo.face_info if face.mwg_rs_area.w > 0 and face.mwg_rs_area.h > 0]:
+    % for face in faces:
      <rdf:li rdf:parseType="Resource">
       <mwg-rs:Area rdf:parseType="Resource">
       <stArea:h>${'{0:.6f}'.format(face.mwg_rs_area.h)}</stArea:h>
@@ -136,11 +137,12 @@
 </%def>
 
 <%def name="mpri_face_regions(photo)">
-    % if photo.face_info:
+    <% faces = [face for face in photo.face_info if face.name and face.mpri_reg_rect.w > 0 and face.mpri_reg_rect.h > 0] %>
+    % if faces:
     <MP:RegionInfo rdf:parseType="Resource">
      <MPRI:Regions>
       <rdf:Bag>
-      % for face in [face for face in photo.face_info if face.mpri_reg_rect.w > 0 and face.mpri_reg_rect.h > 0]:
+      % for face in faces:
        <rdf:li rdf:parseType="Resource">
        <MPReg:PersonDisplayName>${face.name}</MPReg:PersonDisplayName>
        <MPReg:Rectangle>${'{0:.6f}'.format(face.mpri_reg_rect.x)}, ${'{0:.6f}'.format(face.mpri_reg_rect.y)}, ${'{0:.6f}'.format(face.mpri_reg_rect.h)}, ${'{0:.6f}'.format(face.mpri_reg_rect.w)}</MPReg:Rectangle>
