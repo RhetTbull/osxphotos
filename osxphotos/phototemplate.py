@@ -420,15 +420,11 @@ class PhotoTemplateParser:
             return
 
         self.metamodel = metamodel_from_file(MTL_GRAMMAR_MODEL, skipws=False)
+        self._parse_for_render = lru_cache(maxsize=256)(self.parse)
 
     def parse(self, template_statement):
         """Parse a template_statement string"""
         return self.metamodel.model_from_str(template_statement)
-
-    @lru_cache(maxsize=256)
-    def _parse_for_render(self, template_statement):
-        """Share syntax only; render options and photo values are evaluated per call."""
-        return self.parse(template_statement)
 
     def fields(self, template_statement):
         """Return list of fields found in a template statement; does not verify that fields are valid"""
