@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+#### Fixed
+
+- Fixed osxphotos failing to start on Intel Macs with Python 3.13 or earlier with `ImportError: ... Library not loaded: @rpath/libswiftCoreMedia.dylib`. The PyObjC 13.0 and 13.1 CoreMedia wheels for these Python versions are built with a broken Intel (x86_64) slice, so osxphotos now installs PyObjC 12.x on Intel Macs running Python < 3.14. Apple Silicon Macs and Python 3.14+ are unaffected. To fix an existing install, upgrade osxphotos (`uv tool upgrade osxphotos`), or reinstall it with Python 3.14 (#2305, #2328, thanks @oPromessa and @martin-eberle for reporting).
+
 ## [v0.78.2](https://github.com/RhetTbull/osxphotos/compare/v0.78.1...v0.78.2)
 
 Support for reading Photos 1.x libraries (Photos 1.0 and 1.5), a fix for "Too many open files" errors during large exports, `PhotoInfo.export()` now raises an error when nothing is exported, and fixes for `exportdb --migrate-photos-library` and zero-size face regions.
