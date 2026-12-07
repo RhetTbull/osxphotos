@@ -11,6 +11,7 @@ import sys
 from collections.abc import Iterable
 from contextlib import suppress
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 from textx import TextXSyntaxError, metamodel_from_file
@@ -424,6 +425,11 @@ class PhotoTemplateParser:
         """Parse a template_statement string"""
         return self.metamodel.model_from_str(template_statement)
 
+    @lru_cache(maxsize=256)
+    def _parse_for_render(self, template_statement):
+        """Share syntax only; render options and photo values are evaluated per call."""
+        return self.parse(template_statement)
+
     def fields(self, template_statement):
         """Return list of fields found in a template statement; does not verify that fields are valid"""
         model = self.parse(template_statement)
@@ -502,7 +508,7 @@ class PhotoTemplate:
         self.dest_path = options.dest_path
 
         try:
-            model = self.parser.parse(template)
+            model = self.parser._parse_for_render(template)
         except TextXSyntaxError as e:
             raise ValueError(f"SyntaxError: {e}") from e
 
