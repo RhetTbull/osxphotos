@@ -2,11 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [v0.78.3](https://github.com/RhetTbull/osxphotos/compare/v0.78.2...v0.78.3)
+
+Faster incremental exports when photo metadata has not changed, a fix for osxphotos failing to start on Intel Macs with Python 3.13 or earlier, and fixes for concurrent `PhotoInfo.export()`, `timewarp --library`, and unnamed faces in XMP sidecars.
+
+### 2026-12-09
+
+#### Added
+
+- Added `CLAUDE.md` (with `AGENTS.md` as a symlink to it) with instructions for AI coding agents working on the osxphotos repo.
+
+#### Changed
+
+- Incremental exports (`export --update`) are faster when a photo's metadata has not changed: parsed templates are cached, media analysis results are reused for AI captions, and the metadata history diff and export database write are skipped when the serialized photo metadata is unchanged (#2330, thanks @lk-ek).
+
+#### Removed
 
 #### Fixed
 
-- Fixed osxphotos failing to start on Intel Macs with Python 3.13 or earlier with `ImportError: ... Library not loaded: @rpath/libswiftCoreMedia.dylib`. The PyObjC 13.0 and 13.1 CoreMedia wheels for these Python versions are built with a broken Intel (x86_64) slice, so osxphotos now installs PyObjC 12.x on Intel Macs running Python < 3.14. Apple Silicon Macs and Python 3.14+ are unaffected. To fix an existing install, upgrade osxphotos (`uv tool upgrade osxphotos`), or reinstall it with Python 3.14 (#2305, #2328, thanks @oPromessa and @martin-eberle for reporting).
+- Fixed osxphotos failing to start on Intel Macs with Python 3.13 or earlier with `ImportError: ... Library not loaded: @rpath/libswiftCoreMedia.dylib`. The PyObjC 13.0 and 13.1 CoreMedia wheels for these Python versions are built with a broken Intel (x86_64) slice, so osxphotos now installs PyObjC 12.x on Intel Macs running Python < 3.14. Apple Silicon Macs and Python 3.14+ are unaffected. To fix an existing install, upgrade osxphotos (`uv tool upgrade osxphotos`), or reinstall it with Python 3.14 (#2305, #2328, #2331, thanks @oPromessa and @martin-eberle for reporting).
+- Fixed `PhotoInfo.export()` failing intermittently with `sqlite3.InterfaceError: bad parameter or other API misuse` when called from several threads at once, a regression in v0.78.2. The shared Photos database connection now disables the statement cache (#2319, #2323, thanks @VamikaSinghal).
+- Fixed `timewarp --library` ignoring the given library and falling back to the default Photos library when querying photos and when reading a photo's capture date before changing its timezone (#2325, thanks @bob1113).
+- Fixed XMP sidecars writing face regions with an empty name for faces that have no person assigned. Unnamed faces are now skipped, matching the exiftool and JSON sidecars; a photo whose faces are all unnamed gets no region block (#1626, #2326, thanks @toyeshhm).
+
+#### Contributors
+
+* @bob1113 [@bob1113](https://github.com/bob1113) for code
+* @lk-ek [@lk-ek](https://github.com/lk-ek) for code
+* @martin-eberle [@martin-eberle](https://github.com/martin-eberle) for bug report
+* @oPromessa [@oPromessa](https://github.com/oPromessa) for bug report
+* @toyeshhm [@toyeshhm](https://github.com/toyeshhm) for code
+* @VamikaSinghal [@VamikaSinghal](https://github.com/VamikaSinghal) for code
+* @RhetTbull [@RhetTbull](https://github.com/RhetTbull) for code
 
 ## [v0.78.2](https://github.com/RhetTbull/osxphotos/compare/v0.78.1...v0.78.2)
 

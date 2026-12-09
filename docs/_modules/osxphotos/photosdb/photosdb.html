@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
 
     <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
-        <title>osxphotos.photosdb.photosdb - osxphotos 0.78.2 documentation</title>
+        <title>osxphotos.photosdb.photosdb - osxphotos 0.78.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">osxphotos 0.78.2 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">osxphotos 0.78.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">osxphotos 0.78.2 documentation</span>
+  <span class="sidebar-brand-text">osxphotos 0.78.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -3905,9 +3905,14 @@
 <span class="sd">        sqlite3.Connection is in a reference cycle with its statement cache so an</span>
 <span class="sd">        unclosed connection is only freed by the cyclic garbage collector, which can</span>
 <span class="sd">        leak file descriptors until the process runs out (#2138).</span>
+
+<span class="sd">        The connection is opened with the statement cache disabled: the cache is</span>
+<span class="sd">        keyed by SQL text so threads that run the same SQL at once on the shared</span>
+<span class="sd">        connection (for example, concurrent PhotoInfo.export() calls) could otherwise</span>
+<span class="sd">        be handed the same prepared statement, which is SQLite API misuse (#2319).</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_db_connection"</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_db_connection</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_db_connection</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_db_connection</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">sqlite_open_ro</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_tmp_db</span><span class="p">,</span> <span class="n">cached_statements</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_db_connection</span>
 
 <div class="viewcode-block" id="PhotosDB.execute">
@@ -3981,7 +3986,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=473afd26"></script>
+</div><script src="../../../_static/documentation_options.js?v=e342793f"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
