@@ -11,6 +11,7 @@ import sys
 from collections.abc import Iterable
 from contextlib import suppress
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 from textx import TextXSyntaxError, metamodel_from_file
@@ -419,6 +420,7 @@ class PhotoTemplateParser:
             return
 
         self.metamodel = metamodel_from_file(MTL_GRAMMAR_MODEL, skipws=False)
+        self._parse_for_render = lru_cache(maxsize=256)(self.parse)
 
     def parse(self, template_statement):
         """Parse a template_statement string"""
@@ -502,7 +504,7 @@ class PhotoTemplate:
         self.dest_path = options.dest_path
 
         try:
-            model = self.parser.parse(template)
+            model = self.parser._parse_for_render(template)
         except TextXSyntaxError as e:
             raise ValueError(f"SyntaxError: {e}") from e
 

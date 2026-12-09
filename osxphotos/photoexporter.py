@@ -209,6 +209,40 @@ class PhotoExporter:
             )
         return self._photo_data_minified
 
+    def _update_photo_snapshot(self, rec) -> str | None:
+        """Keep the original full JSON, including fields omitted from history diffs."""
+        current = self._get_photo_json_full()
+        previous = rec.photoinfo
+        diff = None
+        if previous != current:
+            if previous:
+                diff = self._photo_history_diff(previous)
+            rec.photoinfo = current
+        return diff
+
+    def _photo_history_diff(self, previous: str) -> str | None:
+        """Compare normalized metadata when the serialized snapshots differ."""
+        last_data = photoinfo_minify_dict(json.loads(previous))
+        # to avoid issues with datetime comparisons, list order
+        # need to deserialize from photo.json() instead of using photo.asdict()
+        current_data = self._get_photo_data_minified()
+        try:
+            diff = dictdiff(last_data, current_data)
+        except Exception as e:
+            # just in case there's an edge case not caught by dictdiff
+            logger.debug(
+                f"Error comparing last_data and current_data: {e} ({lineno(__file__)})"
+            )
+            diff = []
+
+        def _json_default(o):
+            if isinstance(o, (datetime.date, datetime.datetime)):
+                return o.isoformat()
+            if isinstance(o, pathlib.Path):
+                return str(o)
+
+        return json.dumps(diff, default=_json_default) if diff else None
+
     def export(
         self,
         dest,
@@ -1500,30 +1534,7 @@ class PhotoExporter:
 
         # set data in the database
         with export_db.create_or_get_file_record(dest_str, self.photo.uuid) as rec:
-            if rec.photoinfo:
-                last_data = photoinfo_minify_dict(json.loads(rec.photoinfo))
-                # to avoid issues with datetime comparisons, list order
-                # need to deserialize from photo.json() instead of using photo.asdict()
-                current_data = self._get_photo_data_minified()
-                try:
-                    diff = dictdiff(last_data, current_data)
-                except Exception as e:
-                    # just in case there's an edge case not caught by dictdiff
-                    logger.debug(
-                        f"Error comparing last_data and current_data: {e} ({lineno(__file__)})"
-                    )
-                    diff = []
-
-                def _json_default(o):
-                    if isinstance(o, (datetime.date, datetime.datetime)):
-                        return o.isoformat()
-                    if isinstance(o, pathlib.Path):
-                        return str(o)
-
-                diff = json.dumps(diff, default=_json_default) if diff else None
-            else:
-                diff = None
-            rec.photoinfo = self._get_photo_json_full()
+            diff = self._update_photo_snapshot(rec)
             rec.export_options = options.bit_flags
             rec.src_sig = src_sig
             if not options.ignore_signature:

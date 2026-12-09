@@ -1818,14 +1818,20 @@ class PhotoInfo:
         return self._info["masterFingerprint"]
 
     @cached_property
+    def _analysis_and_caption(self) -> tuple[dict[str, Any], str]:
+        results = get_media_analysis_results(self)
+        # Capture the caption before callers can mutate the public results dict.
+        return results, get_caption(results) or ""
+
+    @cached_property
     def media_analysis(self) -> dict[str, Any]:
         """Returns media analysis results as a dictionary (Photos 5+)"""
-        return get_media_analysis_results(self)
+        return self._analysis_and_caption[0]
 
     @cached_property
     def ai_caption(self) -> str:
         """Returns AI generated caption for photo or video (Photos 5+)"""
-        return get_caption(get_media_analysis_results(self)) or ""
+        return self._analysis_and_caption[1]
 
     def detected_text(
         self, confidence_threshold=TEXT_DETECTION_CONFIDENCE_THRESHOLD
