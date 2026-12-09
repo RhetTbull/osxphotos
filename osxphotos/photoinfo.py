@@ -905,10 +905,8 @@ class PhotoInfo:
             return self._info["UTI"]
 
     @property
-    def uti_original(self) -> str:
-        """Returns Uniform Type Identifier (UTI) for the original image
-        for example: public.jpeg or com.apple.quicktime-movie
-        """
+    def uti_original(self) -> str | None:
+        """Returns the original image or movie UTI, or None if unknown."""
         try:
             return self._uti_original
         except AttributeError:
@@ -918,14 +916,16 @@ class PhotoInfo:
                 # TODO: need reliable way to get original UTI for shared
                 self._uti_original = self.uti
             elif self._db._photos_ver >= 7:
-                # Monterey+
-                # there are some cases with UTI_original is None (photo imported with no extension) so fallback to UTI and hope it's right
+                # An edited asset's current UTI describes the render.
                 self._uti_original = (
-                    get_uti_for_extension(pathlib.Path(self.original_filename).suffix)
-                    or self.uti
+                    self._info.get("UTI_original")
+                    or (self.uti if not self.hasadjustments else None)
+                    or get_uti_for_extension(
+                        pathlib.Path(self.original_filename).suffix
+                    )
                 )
             else:
-                self._uti_original = self._info["UTI_original"]
+                self._uti_original = self._info.get("UTI_original")
 
             return self._uti_original
 

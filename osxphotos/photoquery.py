@@ -583,7 +583,7 @@ def photo_query(
         photos = [p for p in photos if not p.shared]
 
     if options.uti:
-        photos = [p for p in photos if options.uti in p.uti_original]
+        photos = [p for p in photos if options.uti in (p.uti_original or "")]
 
     if options.burst:
         photos = [p for p in photos if p.burst]
