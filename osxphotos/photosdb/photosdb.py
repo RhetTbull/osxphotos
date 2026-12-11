@@ -454,7 +454,12 @@ class PhotosDB:
 
         # If Photos >= 5, actual data isn't in photos.db but in Photos.sqlite
         if int(self._db_version) > int(_PHOTOS_4_VERSION):
-            verbose(f"Processing database {self._filepath(self._dbfile_actual)}")
+            # only announce the file if it is a different file from the one announced above
+            # for the version check; when the caller passed the Photos.sqlite path directly
+            # and no photos.db exists beside it, both are the same file and the message
+            # would otherwise be printed twice (#2001)
+            if self._dbfile_actual != self._dbfile:
+                verbose(f"Processing database {self._filepath(self._dbfile_actual)}")
             # if database is exclusively locked, make a copy of it and use the copy
             if sqlite_db_is_locked(self._dbfile_actual):
                 verbose("Database locked, creating temporary copy.")
