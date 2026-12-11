@@ -1276,7 +1276,7 @@ Returns Uniform Type Identifier (UTI) for the current version of the image, for 
 
 #### <a name="uti-original">uti_original</a>
 
-Returns Uniform Type Identifier (UTI) for the original unedited image, for example: 'public.jpeg' or 'com.apple.quicktime-movie'.
+Returns the Uniform Type Identifier (UTI) for the original image or movie, such as `public.jpeg` or `com.apple.quicktime-movie`. Returns `None` when the original type cannot be determined.
 
 #### <a name="uti-edited">uti_edited</a>
 
