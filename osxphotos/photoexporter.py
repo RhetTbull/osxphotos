@@ -1840,9 +1840,13 @@ class PhotoExporter:
         )
         if not options.dry_run:
             writer = ExifWriter(self.photo)
-            warning_, error_ = writer.write_exif_data(
-                src, options=exif_options_from_options(options)
-            )
+            try:
+                warning_, error_ = writer.write_exif_data(
+                    src, options=exif_options_from_options(options)
+                )
+            except ValueError as e:
+                # e.g. exiftool cannot process a file name containing a newline (#2339)
+                warning_, error_ = None, str(e)
             if warning_:
                 exiftool_results.exiftool_warning.append((str(dest), str(warning_)))
             if error_:
