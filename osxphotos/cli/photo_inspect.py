@@ -157,6 +157,7 @@ def inspect_photo(
             bold("Title: ") + f"{photo.title or '-'}",
             bold("Description: ")
             + f"{trim(photo.description or '-', 'Description: ')}",
+            bold("Rating: ") + format_rating(photo),
             bold("Edited: ")
             + f"{'✔' if photo.hasadjustments else '-'} "
             + bold("External edits: ")
@@ -258,6 +259,13 @@ def format_score_info(photo: PhotoInfo) -> str:
     else:
         score_str += "-"
     return score_str
+
+
+def format_rating(photo: PhotoInfo) -> str:
+    """Format star rating as stars, e.g. ★★★☆☆ (3), or '-' if unrated"""
+    if not photo.rating:
+        return "-"
+    return f"{'★' * photo.rating}{'☆' * (5 - photo.rating)} ([num]{photo.rating}[/])"
 
 
 def format_flags(photo: PhotoInfo) -> str:

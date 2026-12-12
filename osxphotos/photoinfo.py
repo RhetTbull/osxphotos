@@ -830,8 +830,12 @@ class PhotoInfo:
 
     @property
     def rating(self) -> int:
-        """Star rating of photo as int from 0 to 5; for iPhoto, returns star rating; for Photos, always returns 0"""
-        return 0
+        """Star rating of photo as int from 0 to 5; 0 means the photo is unrated.
+
+        Photos added star ratings in macOS 27; for libraries created by earlier
+        versions of Photos, always returns 0.
+        """
+        return self._info.get("rating", 0) or 0
 
     @property
     def hidden(self) -> bool:

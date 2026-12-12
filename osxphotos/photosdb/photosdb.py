@@ -1368,6 +1368,10 @@ class PhotosDB:
             # spatial (Apple Vision Pro) photos not available <= _PHOTOS_4_VERSION
             self._dbphotos[uuid]["spatial"] = 0
 
+            # star ratings not available <= _PHOTOS_4_VERSION; Photos 1's migration
+            # turned iPhoto ratings into keywords so RKVersion.mainRating is not used
+            self._dbphotos[uuid]["rating"] = 0
+
             # selfies (front facing camera, RKVersion.selfPortrait == 1)
             if row[27] is not None:
                 self._dbphotos[uuid]["selfie"] = row[27] == 1
@@ -1967,6 +1971,15 @@ class PhotosDB:
             else "null"
         )
 
+        # ZASSET.ZRATING holds the user's star rating (0 = unrated, 1-5 = stars).
+        # The column was added in macOS 27; check for the column directly as with
+        # ZSPATIALTYPE rather than relying on the version.
+        rating = (
+            f"{asset_table}.ZRATING"
+            if "ZRATING" in sqlite_columns(conn, asset_table)
+            else "null"
+        )
+
         # Look for all combinations of persons and pictures
         logger.debug(f"Getting information about persons")
 
@@ -2289,7 +2302,8 @@ class PhotosDB:
             """
 
         sql += f""",
-            {spatial_type}
+            {spatial_type},
+            {rating}
         """
 
         sql += f"""
@@ -2349,6 +2363,7 @@ class PhotosDB:
         # 45   ZADDITIONALASSETATTRIBUTES.ZIMPORTEDBYDISPLAYNAME
         # 46   ZADDITIONALASSETATTRIBUTES.ZIMPORTEDBYBUNDLEIDENTIFIER
         # 47   ZASSET.ZSPATIALTYPE (or null if column not present) -- 0 = 2D, 1 = native spatial, 2 = converted spatial
+        # 48   ZASSET.ZRATING (or null if column not present) -- 0 = unrated, 1-5 = star rating
 
         for row in c:
             uuid = row[0]
@@ -2461,6 +2476,9 @@ class PhotosDB:
             # spatial media type (Apple Vision Pro); 0 if not spatial or column not present
             # 1 == native spatial capture, 2 == 2D photo converted to spatial
             info["spatial"] = row[47] or 0
+
+            # star rating (macOS 27+); 0 if unrated or column not present
+            info["rating"] = row[48] or 0
 
             # Set panorama from either KindSubType or RenderedValue
             info["panorama"] = bool(row[21] == 1 or row[22] == 6)

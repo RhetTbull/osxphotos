@@ -496,6 +496,17 @@ _QUERY_PARAMETERS_DICT = {
         is_flag=True,
         help="Search for photos that are not Apple spatial media.",
     ),
+    "--rating": click.Option(
+        ["--rating"],
+        metavar="RATING",
+        type=StarRating(),
+        multiple=True,
+        help="Search for photos with star rating RATING. "
+        "RATING may be 0 (unrated) through 5 or an inclusive range such as '4-5'. "
+        "May be repeated to search for multiple ratings, e.g. '--rating 1 --rating 5'. "
+        "Star ratings require Photos on macOS 27 or later; "
+        "photos in libraries from earlier versions are always unrated.",
+    ),
     "--screenshot": click.Option(
         ["--screenshot"], is_flag=True, help="Search for screenshot photos."
     ),

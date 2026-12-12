@@ -85,6 +85,10 @@ TEMPLATE_SUBSTITUTIONS = {
     "{edited}": "True if photo has been edited (has adjustments), otherwise False; use in format '{edited?VALUE_IF_TRUE,VALUE_IF_FALSE}'",
     "{edited_version}": "True if template is being rendered for the edited version of a photo, otherwise False. ",
     "{favorite}": "Photo has been marked as favorite?; True/False value, use in format '{favorite?VALUE_IF_TRUE,VALUE_IF_FALSE}'",
+    "{rating}": "Star rating of the photo as a number from 1 to 5; returns no value if the photo is unrated. "
+    "Star ratings require Photos on macOS 27 or later. "
+    "To test whether a photo is rated, use format '{rating?VALUE_IF_TRUE,VALUE_IF_FALSE}'; "
+    "to test for a minimum rating, use format '{rating >= 4?VALUE_IF_TRUE,VALUE_IF_FALSE}'",
     "{burst}": "If photo is a burst photo, returns the stem of the burst's key photo, e.g. 'IMG_1234', otherwise returns no value.",
     "{created}": "Photo's creation date in ISO format, e.g. '2020-03-22'",
     "{created.date}": "Photo's creation date in ISO format, e.g. '2020-03-22'",
@@ -949,6 +953,8 @@ class PhotoTemplate:
             value = "edited_version" if self.edited_version else None
         elif field == "favorite":
             value = "favorite" if self.photo.favorite else None
+        elif field == "rating":
+            value = str(self.photo.rating) if self.photo.rating else None
         elif field.startswith("created"):
             value = format_date_field(self.photo.date, field, default)
         elif field.startswith("modified"):

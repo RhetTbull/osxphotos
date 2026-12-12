@@ -30,6 +30,7 @@ __all__ = [
     "ExifWriter",
     "exif_options_from_locals",
     "exif_options_from_options",
+    "xmp_rating_for_photo",
 ]
 
 
@@ -45,7 +46,7 @@ class ExifOptions:
         description_template (str): Optional template string that will be rendered for use as photo description
         exiftool_flags (list of str): Optional list of flags to pass to exiftool when using exiftool option, e.g ["-m", "-F"]
         face_regions: (bool, default=True): if True, will export face regions
-        favorite_rating (bool): if True, set XMP:Rating=5 for favorite images and XMP:Rating=0 for non-favorites
+        favorite_rating (bool): if True, set XMP:Rating=5 for favorite images; non-favorites get their star rating (XMP:Rating=0 if unrated)
         ignore_date_modified (bool): for use with sidecar and exiftool; if True, sets EXIF:ModifyDate to EXIF:DateTimeOriginal even if date_modified is set
         keyword_template (list of str): list of template strings that will be rendered as used as keywords
         keywords (bool): if True, include keywords in exported metadata
@@ -53,6 +54,7 @@ class ExifOptions:
         merge_exif_keywords (bool): if True, merged keywords found in file's exif data (requires exiftool)
         merge_exif_persons (bool): if True, merged persons found in file's exif data (requires exiftool)
         persons (bool): if True, include persons in exported metadata
+        rating (bool): if True, include star rating (XMP:Rating) in exported metadata
         render_options (RenderOptions): Optional osxphotos.phototemplate.RenderOptions instance to specify options for rendering templates
         replace_keywords (bool): if True, keyword_template replaces any keywords, otherwise it's additive
         strip (bool): if True, strip whitespace from rendered templates
@@ -74,6 +76,7 @@ class ExifOptions:
     merge_exif_keywords: bool = False
     merge_exif_persons: bool = False
     persons: bool = True
+    rating: bool = True
     render_options: RenderOptions | None = None
     replace_keywords: bool = False
     strip: bool = False
@@ -382,15 +385,10 @@ class ExifWriter(_ExifMixin):
         if options.face_regions and self.photo.face_info:
             exif.update(self._get_mwg_face_regions_exiftool())
 
-        if self.photo.rating != 0:
-            exif["XMP:Rating"] = self.photo.rating
-
-        if options.favorite_rating:
-            exif["XMP:Rating"] = 5 if self.photo.favorite else 0
-
-        if self.photo._db._source == "iPhoto":
-            # iPhoto (but not Photos) has star rating so use those
-            exif["XMP:Rating"] = self.photo.rating
+        if options.rating or options.favorite_rating:
+            rating = xmp_rating_for_photo(self.photo, options.favorite_rating)
+            if rating is not None:
+                exif["XMP:Rating"] = rating
 
         if options.location:
             (lat, lon) = self.photo.location
@@ -588,6 +586,29 @@ class ExifWriter(_ExifMixin):
             exif = exif_new
 
         return json.dumps([exif])
+
+
+def xmp_rating_for_photo(photo: PhotoInfo, favorite_rating: bool) -> int | None:
+    """Return the value to write to XMP:Rating for photo or None if no rating should be written.
+
+    Args:
+        photo: PhotoInfo object for the photo
+        favorite_rating: if True, favorites are rated 5 and non-favorites use their
+            star rating, which is 0 if the photo is unrated
+
+    Returns:
+        int rating from 0 to 5, or None if XMP:Rating should not be written
+
+    Note:
+        Without favorite_rating, an unrated photo returns None so XMP:Rating is not written,
+        except for iPhoto libraries which always write the iPhoto rating.
+    """
+    if favorite_rating:
+        return 5 if photo.favorite else photo.rating
+    is_iphoto = getattr(getattr(photo, "_db", None), "_source", None) == "iPhoto"
+    if photo.rating or is_iphoto:
+        return photo.rating
+    return None
 
 
 def utc_offset_time(dt: datetime.datetime) -> str:
