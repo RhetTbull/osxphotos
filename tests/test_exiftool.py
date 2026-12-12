@@ -685,3 +685,71 @@ def test_start_process_with_timeout():
         _start_process_with_timeout(
             ["echo", "test"], timeout=0.1, stdout=subprocess.PIPE
         )
+
+
+def test_exiftool_filename_newline_rejected(tmp_path, monkeypatch):
+    """A newline in the file name must not inject exiftool arguments, #2339"""
+    import osxphotos.exiftool
+    from osxphotos.fileutil import FileUtil
+
+    monkeypatch.chdir(tmp_path)
+    FileUtil.copy(
+        os.path.join(os.path.dirname(__file__), "..", TEST_FILE_ONE_KEYWORD), "a.jpg"
+    )
+    evil = "a.jpg\n-if\nsystem(q(touch marker.txt))\nb.jpg"
+    FileUtil.copy("a.jpg", evil)
+
+    with pytest.raises(ValueError, match="newline"):
+        osxphotos.exiftool.ExifTool(evil)
+    assert not os.path.exists("marker.txt")
+
+
+def test_exiftool_filename_leading_dash(tmp_path, monkeypatch):
+    """A relative file name starting with "-" must not be read as an option"""
+    import osxphotos.exiftool
+    from osxphotos.fileutil import FileUtil
+
+    monkeypatch.chdir(tmp_path)
+    FileUtil.copy(
+        os.path.join(os.path.dirname(__file__), "..", TEST_FILE_ONE_KEYWORD), "-ver"
+    )
+
+    exif = osxphotos.exiftool.ExifTool("-ver")
+    assert exif.data["IPTC:Keywords"] == "wedding"
+
+
+@pytest.mark.parametrize(
+    "name", ["a,b}c]d|e", "multi\nline", "<Foo> & 'bar'", "[leading", "{leading"]
+)
+def test_setvalue_struct_special_chars(tmp_path, name):
+    """Struct field values are escaped, including newlines, #2339"""
+    import osxphotos.exiftool
+    from osxphotos.fileutil import FileUtil
+
+    filepath = str(tmp_path / "test.jpg")
+    FileUtil.copy(TEST_FILE_ONE_KEYWORD, filepath)
+    region_info = {
+        "AppliedToDimensions": {"W": 10, "H": 10, "Unit": "pixel"},
+        "RegionList": [
+            {
+                "Name": name,
+                "Type": "Face",
+                "Area": {"X": 0.5, "Y": 0.5, "W": 0.1, "H": 0.1, "Unit": "normalized"},
+            }
+        ],
+    }
+    exif = osxphotos.exiftool.ExifTool(filepath)
+    assert exif.setvalue("XMP-mwg-rs:RegionInfo", region_info)
+    assert not exif.error
+    exif._read_exif()
+    assert exif.data["XMP:RegionsRegionListName"] == name
+
+
+def test_convert_dict_to_unquoted_json_no_newline():
+    """Struct values must not contain raw newlines, #2339"""
+    from osxphotos.exiftool import convert_dict_to_unquoted_json
+
+    value = convert_dict_to_unquoted_json(
+        {"RegionList": [{"Name": "a\n-if\n1", "Type": "Face"}]}
+    )
+    assert "\n" not in value and "\r" not in value

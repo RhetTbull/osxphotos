@@ -84,6 +84,40 @@ def unescape_str(s):
     return html.unescape(s)
 
 
+def _argfile_filename(filepath: str) -> bytes:
+    """Encode filepath as a single line of an exiftool -@ argfile.
+
+    The argfile has one argument per line and no quoting, so a newline in the
+    filename would inject extra arguments (#2339) and a leading "-" would be
+    read as an option.
+
+    Raises:
+        ValueError: if filepath contains a newline or carriage return
+    """
+    if "\n" in filepath or "\r" in filepath:
+        raise ValueError(
+            f"exiftool cannot process a file name containing a newline: {filepath!r}"
+        )
+    if filepath.startswith("-"):
+        filepath = os.path.join(".", filepath)
+    return os.fsencode(filepath)
+
+
+def _escape_struct_value(s: str) -> str:
+    """Escape a string for use as a field value in an exiftool structure.
+
+    Applies escape_str() for -E (which also removes newlines) then escapes
+    the characters exiftool's structure syntax treats as special.
+    """
+    s = escape_str(s)
+    s = s.replace("|", "||")
+    for char in ",]}":
+        s = s.replace(char, f"|{char}")
+    if s[:1] in ("[", "{"):
+        s = f"|{s}"
+    return s
+
+
 @atexit.register
 def terminate_exiftool():
     """Terminate any running ExifTool subprocesses; call this to cleanup when done using ExifTool"""
@@ -402,7 +436,7 @@ class ExifTool:
             commands = list(commands)
             commands.append("-overwrite_original")
 
-        filename = b"" if no_file else os.fsencode(self.file)
+        filename = b"" if no_file else _argfile_filename(self.file)
 
         if self.flags:
             # need to split flags, e.g. so "--ext AVI" becomes ["--ext", "AVI"]
@@ -591,15 +625,15 @@ def convert_dict_to_unquoted_json(data: dict | list) -> str:
     """Convert a dict to a JSON-like format where keys are unquoted. This is needed to feed structs to exiftool.
 
     Reference: https://exiftool.org/forum/index.php?topic=15629.msg83986#msg83986
+
+    Field values are escaped for exiftool -E and the structure syntax, so
+    callers must pass unescaped values.
     """
 
     def process_value(v):
         if isinstance(v, (dict, list)):
             return convert_dict_to_unquoted_json(v)
-        elif isinstance(v, str):
-            return v
-        else:
-            return str(v)
+        return _escape_struct_value(str(v))
 
     if isinstance(data, dict):
         items = [f"{k}={process_value(v)}" for k, v in data.items()]
