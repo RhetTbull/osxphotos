@@ -271,6 +271,11 @@ def get_photo_categories(
     favorite_photos = [p for p in all_assets if p.favorite and p.isphoto]
     favorite_videos = [p for p in all_assets if p.favorite and p.ismovie]
 
+    rated = [p for p in all_assets if p.rating]
+    rated_by_stars = {
+        stars: [p for p in rated if p.rating == stars] for stars in range(1, 6)
+    }
+
     has_raw = [p for p in all_assets if p.has_raw]
     is_raw = [p for p in all_assets if p.israw]
 
@@ -352,6 +357,9 @@ def get_photo_categories(
     categories["favorite"] = favorite
     categories["favorite_photos"] = favorite_photos
     categories["favorite_videos"] = favorite_videos
+    categories["rated"] = rated
+    for stars, rated_photos in rated_by_stars.items():
+        categories[f"rated_{stars}"] = rated_photos
     categories["hasadjustments"] = hasadjustments
     categories["hasadjustments_photos"] = hasadjustments_photos
     categories["hasadjustments_videos"] = hasadjustments_videos
@@ -596,6 +604,16 @@ def print_counts(counts: dict[str, int], photosdb: osxphotos.PhotosDB, verbose: 
     echo(
         total_photo_video(
             counts["favorite"], counts["favorite_photos"], counts["favorite_videos"]
+        )
+    )
+
+    echo(header("Star rating", "photos rated 1 to 5 stars"))
+    echo(
+        "total: "
+        + num(counts["rated"])
+        + ", "
+        + ", ".join(
+            f"{'★' * stars}: " + num(counts[f"rated_{stars}"]) for stars in range(1, 6)
         )
     )
 
