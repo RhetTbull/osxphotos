@@ -7,7 +7,7 @@
 [![Downloads](https://static.pepy.tech/personalized-badge/osxphotos?period=month&units=international_system&left_color=black&right_color=brightgreen&left_text=downloads/month)](https://pepy.tech/project/osxphotos)
 [![subreddit](https://img.shields.io/reddit/subreddit-subscribers/osxphotos?style=social)](https://www.reddit.com/r/osxphotos/)
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-134-orange.svg?style=flat)](#contributors)
+[![All Contributors](https://img.shields.io/badge/all_contributors-135-orange.svg?style=flat)](#contributors)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 > [!WARNING]
@@ -1263,6 +1263,7 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/WJDdidi-1"><img src="https://avatars.githubusercontent.com/u/181035537?v=4&size=75" width="75px" height="75px" alt="Felix Wang"/><br /><sub><b>Felix Wang</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/commits?author=WJDdidi-1" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="http://r3vpwnx.space"><img src="https://avatars.githubusercontent.com/u/234629294?v=4&size=75" width="75px" height="75px" alt="Dilanka Kaushal Hewage (r3vpwnx)"/><br /><sub><b>Dilanka Kaushal Hewage (r3vpwnx)</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/issues?q=author%3Ar3vpwnx" title="Bug reports">🐛</a></td>
     </tr>
   </tbody>
 </table>

@@ -1271,6 +1271,15 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "r3vpwnx",
+      "name": "Dilanka Kaushal Hewage (r3vpwnx)",
+      "avatar_url": "https://avatars.githubusercontent.com/u/234629294?v=4",
+      "profile": "http://r3vpwnx.space",
+      "contributions": [
+        "bug"
+      ]
     }
   ],
   "contributorsPerLine": 7,
