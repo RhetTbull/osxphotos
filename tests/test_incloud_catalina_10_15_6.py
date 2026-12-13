@@ -72,3 +72,35 @@ def test_cloud_owner_hashed_id(photosdb):
         photo.cloud_owner_hashed_id
         == "01cac7cde8a8767251a2cdd183b8ed490fc6e87825f4a495389e824a41a01ba7"
     )
+
+
+def test_cloud_asset_guid(photosdb):
+    photo = photosdb.get_photo(UUID_DICT["cloud_guid"])
+    assert photo.cloud_asset_guid == "2989639B-DCD6-4855-A007-3AD88FB94BD9"
+    # cloud_asset_guid is distinct from cloud_guid (cloud master GUID)
+    assert photo.cloud_asset_guid != photo.cloud_guid
+
+
+def test_cloud_asset_guid_shared_album(photosdb):
+    """Shared album assets have a cloud_asset_guid but no cloud_guid or fingerprint"""
+    photo = photosdb.get_photo(UUID_DICT["shared"])
+    assert photo.cloud_guid is None
+    assert photo.fingerprint is None
+    assert photo.cloud_asset_guid == "EBEC5B07-8887-46D0-8A18-05322B52C70A"
+
+
+def test_cloud_asset_guid_not_cloud_asset():
+    import osxphotos
+
+    photosdb = osxphotos.PhotosDB(PHOTOS_DB_NOT_CLOUD)
+    photo = photosdb.get_photo(UUID_DICT["not_cloudasset"])
+    assert photo.cloud_asset_guid is None
+
+
+def test_cloud_asset_guid_in_asdict(photosdb):
+    """cloud_asset_guid is included in the full (non-shallow) asdict output"""
+    photo = photosdb.get_photo(UUID_DICT["shared"])
+    photo_dict = photo.asdict(shallow=False)
+    assert photo_dict["cloud_asset_guid"] == "EBEC5B07-8887-46D0-8A18-05322B52C70A"
+    # but not in the shallow dict used by export to decide what to re-export
+    assert "cloud_asset_guid" not in photo.asdict()
