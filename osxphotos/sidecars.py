@@ -24,7 +24,13 @@ from ._constants import (
     SIDECAR_XMP,
 )
 from ._version import __version__
-from .exifwriter import ExifOptions, ExifWriter, _ExifMixin, exif_options_from_options
+from .exifwriter import (
+    ExifOptions,
+    ExifWriter,
+    _ExifMixin,
+    exif_options_from_options,
+    xmp_rating_for_photo,
+)
 from .export_db import ExportDBTemp
 from .exportoptions import ExportOptions, ExportResults
 from .fileutil import FileUtilMacOS, FileUtilShUtil
@@ -725,12 +731,7 @@ class SidecarWriter(_ExifMixin):
 
         latlon = self.photo.location if options.location else (None, None)
 
-        if options.favorite_rating:
-            rating = 5 if self.photo.favorite else 0
-        elif self.photo._db._source == "iPhoto":
-            rating = self.photo.rating
-        else:
-            rating = None
+        rating = xmp_rating_for_photo(self.photo, options.favorite_rating)
 
         return SidecarVars(
             description=description,

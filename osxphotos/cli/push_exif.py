@@ -11,7 +11,12 @@ from rich.progress import Progress
 from osxphotos import PhotoInfo
 from osxphotos.exiftool import get_exiftool_path
 from osxphotos.exifutils import get_exif_date_time_offset
-from osxphotos.exifwriter import ExifOptions, ExifWriter, exif_options_from_locals
+from osxphotos.exifwriter import (
+    ExifOptions,
+    ExifWriter,
+    exif_options_from_locals,
+    xmp_rating_for_photo,
+)
 from osxphotos.photoinfo import PhotoInfoNone
 from osxphotos.phototemplate import PhotoTemplate, RenderOptions
 from osxphotos.platform import assert_macos
@@ -69,8 +74,9 @@ assert_macos()
 @click.option(
     "--favorite-rating",
     is_flag=True,
-    help="Set XMP:Rating=5 for photos marked as Favorite and XMP:Rating=0 for non-Favorites. "
-    "If not specified, XMP:Rating is not set.",
+    help="Set XMP:Rating=5 for photos marked as Favorite; non-Favorites get their star rating "
+    "(XMP:Rating=0 if unrated). If not specified, XMP:Rating is set to the photo's star rating "
+    "when METADATA includes 'rating' and the photo is rated.",
 )
 @click.option(
     "--ignore-date-modified",
@@ -171,6 +177,7 @@ assert_macos()
             "datetime",
             "title",
             "description",
+            "rating",
         ]
     ),
 )
@@ -199,7 +206,7 @@ def push_exif(
     """Write photo metadata to original files in the Photos library
 
     METADATA must be one or more of the following, separated by commas:
-    all keywords location faces persons datetime title description
+    all keywords location faces persons datetime title description rating
 
     - all: all metadata
 
@@ -216,6 +223,8 @@ def push_exif(
     - title: title information (e.g. XMP:Title, etc.)
 
     - description: description information (e.g. XMP:Description, etc.)
+
+    - rating: star rating (XMP:Rating); only rated photos are written unless --favorite-rating is used
 
     For example to push (write) keywords and faces information to the original files:
     'osxphotos push-exif keywords,faces'
@@ -506,7 +515,7 @@ def set_options_from_metadata(options: ExifOptions, metadata: list[str]) -> Exif
         metadata: list of metadata flags to set
 
     Note:
-        Valid flags are: all keywords location faces persons datetime title description
+        Valid flags are: all keywords location faces persons datetime title description rating
     Returns ExifOptions with flags set for metadata to export
     """
     if "all" in metadata:
@@ -528,6 +537,8 @@ def set_options_from_metadata(options: ExifOptions, metadata: list[str]) -> Exif
         options.description = True
     if "persons" in metadata:
         options.persons = True
+    if "rating" in metadata:
+        options.rating = True
 
     return options
 
@@ -540,6 +551,7 @@ def _set_exifoptions_metadata_flags(options: ExifOptions, value: bool):
     options.keywords = value
     options.location = value
     options.persons = value
+    options.rating = value
     options.title = value
 
 
@@ -563,7 +575,7 @@ def compare_photo(photo: PhotoInfo, options: ExifOptions):
 
     file_data = photo.exiftool.asdict()
 
-    # all keywords location faces persons datetime title description favorite
+    # all keywords location faces persons datetime title description rating
     cmp_str = ""
     if options.keywords:
         cmp_str += compare_keywords(photo, file_data)
@@ -585,6 +597,9 @@ def compare_photo(photo: PhotoInfo, options: ExifOptions):
 
     if options.description:
         cmp_str += compare_description(photo, file_data)
+
+    if options.rating or options.favorite_rating:
+        cmp_str += compare_rating(photo, file_data, options.favorite_rating)
 
     if cmp_str:
         echo(
@@ -753,6 +768,26 @@ def compare_description(photo: PhotoInfo, file_data: dict[str, Any]) -> str:
                 "  Description does not match",
                 f"    Photos: {photo_description}",
                 f"      File: {exif_description}\n",
+            ],
+        )
+    return ""
+
+
+def compare_rating(
+    photo: PhotoInfo, file_data: dict[str, Any], favorite_rating: bool
+) -> str:
+    """Compare star rating between Photos and original file for a single photo"""
+    photo_rating = xmp_rating_for_photo(photo, favorite_rating)
+    if photo_rating is None:
+        # nothing would be written for this photo
+        return ""
+    exif_rating = file_data.get("XMP:Rating")
+    if photo_rating != exif_rating:
+        return "\n".join(
+            [
+                "  Rating does not match",
+                f"    Photos: {photo_rating}",
+                f"      File: {exif_rating}\n",
             ],
         )
     return ""

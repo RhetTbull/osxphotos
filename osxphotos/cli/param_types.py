@@ -17,6 +17,7 @@ from osxphotos import tempdir
 from osxphotos.cli.template_utils import suggest_template_fields
 from osxphotos.export_db_utils import export_db_get_version
 from osxphotos.photoinfo import PhotoInfoNone
+from osxphotos.photoquery import parse_rating
 from osxphotos.phototemplate import PhotoTemplate, RenderOptions
 from osxphotos.timeutils import time_string_to_datetime, utc_offset_string_to_seconds
 from osxphotos.timezones import Timezone
@@ -41,6 +42,7 @@ __all__ = [
     "Latitude",
     "Longitude",
     "PathOrStdin",
+    "StarRating",
     "StrpDateTimePattern",
     "TemplateString",
     "TimeISO8601",
@@ -171,6 +173,20 @@ class BitMathSize(click.ParamType):
                     + "For example, the following are all valid and equivalent sizes: '1048576' '1.048576MB', '1 MiB'."
                 )
         return value
+
+
+class StarRating(click.ParamType):
+    """Star rating 0-5 (0 = unrated) or an inclusive range of ratings such as '3-5'; converts to a tuple of ints"""
+
+    name = "RATING"
+
+    def convert(self, value, param, ctx):
+        if isinstance(value, tuple):
+            return value
+        try:
+            return parse_rating(value)
+        except ValueError as e:
+            self.fail(str(e), param, ctx)
 
 
 class TimeISO8601(click.ParamType):

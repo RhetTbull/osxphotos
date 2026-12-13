@@ -951,6 +951,7 @@ See [queryoptions.py](https://github.com/RhetTbull/osxphotos/blob/master/osxphot
 * `place`: list of place names to search for
 * `portrait`: search for portrait photos
 * `query_eval`: list of query expressions to evaluate
+* `rating`: list of star ratings to search for (0 = unrated, 1-5 = stars); each value may be an int or a string such as `"4"` or a range such as `"3-5"`
 * `regex`: list of regular expressions to search for
 * `screenshot`: search for screenshot photos
 * `selected`: search for selected photos
@@ -1165,7 +1166,7 @@ Returns `True` if the picture has been marked as flagged otherwise `False` (iPho
 
 #### <a name="rating">rating</a>
 
-Returns star rating of photo as int from 0 to 5 (iPhoto only); for Photos, always returns 0.
+Returns star rating of photo as int from 0 to 5; 0 means the photo is unrated. Photos added star ratings in macOS 27; for libraries created by earlier versions of Photos, always returns 0. For iPhoto libraries, returns the iPhoto star rating.
 
 #### <a name="hidden">hidden</a>
 
@@ -2951,12 +2952,13 @@ You can also retrieve the dictionary that will be used to write the metadata wit
 * merge_exif_keywords (bool): if True, merged keywords found in file's exif data (requires exiftool)
 * merge_exif_persons (bool): if True, merged persons found in file's exif data (requires exiftool)
 * persons (bool): if True, include persons in exported metadata
+* rating (bool, default=True): if True, include the photo's star rating (XMP:Rating) in exported metadata; unrated photos are not written unless favorite_rating is True
 * render_options (RenderOptions): Optional osxphotos.phototemplate.RenderOptions instance to specify options for rendering templates
 * replace_keywords (bool): if True, keyword_template replaces any keywords, otherwise it's additive
 * strip (bool): if True, strip whitespace from rendered templates
 * use_albums_as_keywords (bool, default = False): if True, will include album names in keywords when exporting metadata with exiftool or sidecar
 * use_persons_as_keywords (bool, default = False): if True, will include person names in keywords when exporting metadata with exiftool or sidecar
-* favorite_rating (bool): if True, set XMP:Rating=5 for favorite images and XMP:Rating=0 for non-favorites
+* favorite_rating (bool): if True, set XMP:Rating=5 for favorite images; non-favorites get their star rating (XMP:Rating=0 if unrated)
 
 ### <a name="sidecarwriter">SidecarWriter</a>
 

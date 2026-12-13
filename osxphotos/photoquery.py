@@ -35,6 +35,8 @@ DEFAULT_DATE = datetime.datetime(1970, 1, 1, 0, 0, 0, tzinfo=datetime.timezone.u
 __all__ = [
     "IncompatibleQueryOptions",
     "QueryOptions",
+    "normalize_ratings",
+    "parse_rating",
     "photo_query",
     "query_options_from_kwargs",
 ]
@@ -119,6 +121,7 @@ class QueryOptions:
         place: list of place names to search for
         portrait: search for portrait photos
         query_eval: list of query expressions to evaluate
+        rating: list of star ratings to search for (0 = unrated, 1-5 = stars); each value may be an int or a string such as "4" or a range such as "3-5"
         regex: list of regular expressions to search for
         screenshot: search for screenshot photos
         screen_recording: search for screen recording videos
@@ -215,6 +218,7 @@ class QueryOptions:
     place: Iterable[str] | None = None
     portrait: bool | None = None
     query_eval: Iterable[str] | None = None
+    rating: Iterable[int | str] | None = None
     regex: Iterable[tuple[str, str]] | None = None
     screenshot: bool | None = None
     screen_recording: bool | None = None
@@ -272,6 +276,7 @@ def query_options_from_kwargs(**kwargs) -> QueryOptions:
         "person",
         "query_eval",
         "query_function",
+        "rating",
         "regex",
         "selected",
         "to_date",
@@ -354,8 +359,72 @@ def query_options_from_kwargs(**kwargs) -> QueryOptions:
     query_dict["movies"] = include_movies
     query_dict["uuid"] = uuids
     query_dict["function"] = kwargs.get("query_function")
+    # rating=0 (unrated) is a valid filter so test for None, not truthiness;
+    # an empty tuple (the CLI default) means no rating filter
+    if (rating := kwargs.get("rating")) is not None:
+        try:
+            query_dict["rating"] = normalize_ratings(rating) or None
+        except ValueError as e:
+            raise IncompatibleQueryOptions(f"Invalid value for --rating: {e}") from e
 
     return QueryOptions(**query_dict)
+
+
+def parse_rating(value: int | str) -> tuple[int, ...]:
+    """Parse a star rating value into the tuple of ratings it represents.
+
+    Args:
+        value: an int 0-5, a string "N" with N in 0-5, or a range "N-M" with 0 <= N <= M <= 5;
+            0 means unrated
+
+    Returns:
+        tuple of int ratings, e.g. "3-5" returns (3, 4, 5)
+
+    Raises:
+        ValueError if value is not a valid rating or rating range
+    """
+    if isinstance(value, bool):
+        raise ValueError(f"invalid rating {value!r}")
+    if isinstance(value, int):
+        start = end = value
+    else:
+        text = str(value).strip()
+        if match := re.fullmatch(r"(\d)\s*-\s*(\d)", text):
+            start, end = int(match[1]), int(match[2])
+        elif re.fullmatch(r"\d", text):
+            start = end = int(text)
+        else:
+            raise ValueError(
+                f"invalid rating '{value}'; must be 0-5 or a range such as '3-5'"
+            )
+    if not (0 <= start <= 5 and 0 <= end <= 5):
+        raise ValueError(f"invalid rating '{value}'; ratings must be in range 0-5")
+    if start > end:
+        raise ValueError(
+            f"invalid rating range '{value}'; start must be less than or equal to end"
+        )
+    return tuple(range(start, end + 1))
+
+
+def normalize_ratings(values: int | str | Iterable) -> tuple[int, ...]:
+    """Normalize star rating query values to a sorted tuple of unique ints.
+
+    Args:
+        values: a single rating (int or str, see parse_rating) or an iterable of ratings;
+            nested iterables (e.g. tuples returned by the --rating CLI option) are flattened
+
+    Returns:
+        sorted tuple of unique int ratings in range 0-5
+
+    Raises:
+        ValueError if any value is not a valid rating
+    """
+    if isinstance(values, (int, str)):
+        return parse_rating(values)
+    ratings: set[int] = set()
+    for value in values:
+        ratings.update(normalize_ratings(value))
+    return tuple(sorted(ratings))
 
 
 def load_uuid_from_file(filename: str) -> list[str]:
@@ -604,6 +673,12 @@ def photo_query(
         photos = [p for p in photos if p.spatial]
     elif options.not_spatial:
         photos = [p for p in photos if not p.spatial]
+
+    # rating=0 (unrated) is a valid filter so test for None, not truthiness
+    if options.rating is not None and (
+        ratings := set(normalize_ratings(options.rating))
+    ):
+        photos = [p for p in photos if p.rating in ratings]
 
     if options.screenshot:
         photos = [p for p in photos if p.screenshot]

@@ -64,6 +64,7 @@ def print_photo_info(
                 "uti_raw",
                 "path_raw",
                 "intrash",
+                "rating",
             ]
         )
         for p in photos:
@@ -110,6 +111,7 @@ def print_photo_info(
                     p.uti_raw,
                     p.path_raw,
                     p.intrash,
+                    p.rating,
                 ]
             )
         for row in dump:
