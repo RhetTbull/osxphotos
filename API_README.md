@@ -1265,11 +1265,11 @@ Return True if photo is included in shared iCloud library, otherwise False. Phot
 
 #### <a name="share-participant-info">share_participant_info</a>
 
-Returns list of ShareParticipant objects with information on who the photo in shared iCloud library is shared with (Photos 8+ only)
+Returns list of ShareParticipant objects with information on who the photo in shared iCloud library is shared with (Photos 8+ only). `ShareParticipant.asdict()` returns the participant's details as a dict; `asdict(shallow=False)` and `json(shallow=False)` include them under `share_participant_info`.
 
 #### <a name="share-participants">share_participants</a>
 
-Returns list of names of people the photo in shared iCloud library is shared with (Photos 8+ only)
+Returns list of names of people the photo in shared iCloud library is shared with (Photos 8+ only). `asdict(shallow=False)` and `json(shallow=False)` include this list under `share_participants`.
 
 #### <a name="uti">uti</a>
 

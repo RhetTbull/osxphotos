@@ -2299,6 +2299,10 @@ class PhotoInfo:
             dict_data["saved_to_library"] = self.saved_to_library
             dict_data["shared_moment"] = self.shared_moment
             dict_data["shared_library"] = self.shared_library
+            dict_data["share_participant_info"] = [
+                p.asdict() for p in self.share_participant_info
+            ]
+            dict_data["share_participants"] = self.share_participants
             dict_data["rating"] = self.rating
             dict_data["screen_recording"] = self.screen_recording
             dict_data["spatial"] = self.spatial
