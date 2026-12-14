@@ -1,5 +1,7 @@
 # Test cloud photos
 
+import json
+
 import pytest
 
 import osxphotos
@@ -104,3 +106,21 @@ def test_cloud_asset_guid_in_asdict(photosdb):
     assert photo_dict["cloud_asset_guid"] == "EBEC5B07-8887-46D0-8A18-05322B52C70A"
     # but not in the shallow dict used by export to decide what to re-export
     assert "cloud_asset_guid" not in photo.asdict()
+
+
+def test_cloud_asset_guid_in_json(photosdb):
+    """cloud_asset_guid survives a full JSON round-trip with a populated value"""
+    photo = photosdb.get_photo(UUID_DICT["shared"])
+    photo_json = json.loads(photo.json(shallow=False))
+    assert photo_json["cloud_asset_guid"] == "EBEC5B07-8887-46D0-8A18-05322B52C70A"
+    # shallow JSON is unchanged by this patch
+    assert "cloud_asset_guid" not in json.loads(photo.json())
+
+
+def test_cloud_asset_guid_json_null_when_not_cloud_asset():
+    """The key is always present in full JSON, as null when the photo is not a cloud asset"""
+    photosdb = osxphotos.PhotosDB(PHOTOS_DB_NOT_CLOUD)
+    photo = photosdb.get_photo(UUID_DICT["not_cloudasset"])
+    photo_json = json.loads(photo.json(shallow=False))
+    assert "cloud_asset_guid" in photo_json
+    assert photo_json["cloud_asset_guid"] is None
