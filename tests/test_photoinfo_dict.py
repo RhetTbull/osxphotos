@@ -23,6 +23,18 @@ def test_rehydrate_dict():
     assert photo_dict == photo2_dict
 
 
+def test_rehydrate_dict_missing_cloud_asset_guid():
+    """A dictionary written before cloud_asset_guid existed still rehydrates"""
+    photosdb = PhotosDB(dbfile=PHOTOSDB)
+    photo = [p for p in photosdb.photos() if p.original_filename == "wedding.jpg"][0]
+    photo_dict = photo.asdict()
+    # the patch deliberately leaves the shallow dict (export fingerprint) alone
+    assert "cloud_asset_guid" not in photo_dict
+    photo2 = photoinfo_from_dict(photo_dict)
+    assert isinstance(photo2, PhotoInfoFromDict)
+    assert photo2.cloud_asset_guid is None
+
+
 def test_rehydrate_dict_methods(tmp_path):
     """Test rehydrating a dictionary with methods not implemented"""
     photosdb = PhotosDB(dbfile=PHOTOSDB)
