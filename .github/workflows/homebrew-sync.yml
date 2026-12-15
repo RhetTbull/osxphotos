@@ -3,28 +3,67 @@ name: Homebrew Formula Sync
 on:
   release:
     types: [published]
+  # Manual re-run for a release whose sync failed, e.g. `gh workflow run
+  # homebrew-sync.yml -f version=0.78.3`
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "osxphotos version on PyPI to put in the formula (e.g. 0.78.3)"
+        required: true
 
 jobs:
   update-formula:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Extract version from tag
-        id: get_version
+      - name: Determine version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          # Strip leading 'v' from tag name (e.g. v0.75.9 → 0.75.9)
-          RAW_TAG="${GITHUB_REF#refs/tags/}"
-          VERSION="${RAW_TAG#v}"
-          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            # Strip leading 'v' from tag name (e.g. v0.75.9 → 0.75.9)
+            RAW_TAG="${GITHUB_REF#refs/tags/}"
+            VERSION="${RAW_TAG#v}"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "::error::Invalid version '${VERSION}'"
+            exit 1
+          fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
 
+      # The GitHub release is often published before PyPI's JSON API lists the
+      # sdist (the release can even be created before `twine upload` finishes),
+      # so poll until the sdist appears instead of reading PyPI once.
       - name: Get sdist URL and SHA256 from PyPI
         run: |
-          curl -fsSL "https://pypi.org/pypi/osxphotos/${VERSION}/json" -o pypi.json
-          URL=$(jq -r '.urls[] | select(.packagetype == "sdist") | .url' pypi.json)
-          SHA256=$(jq -r '.urls[] | select(.packagetype == "sdist") | .digests.sha256' pypi.json)
-          test -n "$URL" && test -n "$SHA256"
-          echo "URL=${URL}" >> $GITHUB_ENV
-          echo "SHA256=${SHA256}" >> $GITHUB_ENV
+          URL=""
+          SHA256=""
+          for attempt in $(seq 1 40); do
+            if curl -fsSL "https://pypi.org/pypi/osxphotos/${VERSION}/json" -o pypi.json; then
+              URL=$(jq -r 'first(.urls[] | select(.packagetype == "sdist") | .url) // empty' pypi.json)
+              SHA256=$(jq -r 'first(.urls[] | select(.packagetype == "sdist") | .digests.sha256) // empty' pypi.json)
+              if [ -n "$URL" ] && [ -n "$SHA256" ]; then
+                break
+              fi
+            fi
+            echo "Attempt ${attempt}: sdist for ${VERSION} not yet on PyPI; retrying in 15s"
+            sleep 15
+          done
+          if [ -z "$URL" ] || [ -z "$SHA256" ]; then
+            echo "::error::No sdist for osxphotos ${VERSION} on PyPI after 10 minutes; re-run with workflow_dispatch once it is uploaded"
+            exit 1
+          fi
+          if [[ "$URL" != */osxphotos-${VERSION}.tar.gz ]] || ! [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Unexpected sdist URL '${URL}' or SHA256 '${SHA256}'"
+            exit 1
+          fi
+          # Make sure the file is actually downloadable and matches its digest
+          curl -fsSL "$URL" -o sdist.tar.gz
+          echo "${SHA256}  sdist.tar.gz" | sha256sum -c -
+          echo "URL=${URL}" >> "$GITHUB_ENV"
+          echo "SHA256=${SHA256}" >> "$GITHUB_ENV"
 
       - name: Checkout Homebrew tap repo
         uses: actions/checkout@v7
@@ -37,6 +76,7 @@ jobs:
       # (e.g. preserve_rpath) is maintained in the tap and must not be overwritten.
       - name: Update formula in tap
         run: |
+          : "${URL:?URL is empty}" "${SHA256:?SHA256 is empty}"
           FORMULA=homebrew-tap/Formula/osxphotos.rb
           sed -i -E "s|^  url \".*\"$|  url \"${URL}\"|" "$FORMULA"
           sed -i -E "s|^  sha256 \".*\"$|  sha256 \"${SHA256}\"|" "$FORMULA"
@@ -46,6 +86,10 @@ jobs:
       - name: Commit and push formula update
         run: |
           cd homebrew-tap
+          if git diff --quiet -- Formula/osxphotos.rb; then
+            echo "Formula already at ${VERSION}; nothing to commit"
+            exit 0
+          fi
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add Formula/osxphotos.rb

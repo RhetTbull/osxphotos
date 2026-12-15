@@ -63,7 +63,7 @@ For release, follow the following steps:
 8. Create a new release on GitHub: `gh release create "v0.75.10" dist/*`
 9. Pull the changes to your local repository: `git pull`
 
-The GitHub release must occur *after* the `twine upload` command so the GitHub action that updates the homebrew formula can be triggered.
+The GitHub release must occur *after* the `twine upload` command so the GitHub action that updates the homebrew formula can be triggered. The action waits up to 10 minutes for PyPI to list the sdist; if it still fails, re-run it once the sdist is on PyPI with `gh workflow run homebrew-sync.yml -f version=0.75.10`.
 
 ## pyproject.toml is the single source of truth
 
