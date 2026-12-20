@@ -4,7 +4,10 @@
 # library be active in the Photos library (uses AppleScript)
 
 import datetime
+import shutil
+import sqlite3
 import zoneinfo
+from types import SimpleNamespace
 
 import pytest
 
@@ -16,7 +19,11 @@ if not is_macos:
 
 from photoscript import Photo
 
-from osxphotos.photodates import get_photo_date_added, get_photo_date_original
+from osxphotos.photodates import (
+    get_photo_date_added,
+    get_photo_date_original,
+    update_photo_date_time,
+)
 
 if int(get_os_version()[0]) < 13:
     pytest.skip("Skipping; requires macOS >= 13.0 (Ventura)", allow_module_level=True)
@@ -354,3 +361,35 @@ def test_get_photo_date_original(uuid, date, _):
     # is shifted from the date stored in ZASSET.ZDATECREATED
     # e.g. 0.630000 in the extended attributes is 0.063000 in ZASSET.ZDATECREATED
     assert get_photo_date_original(photo) - date < datetime.timedelta(seconds=1)
+
+
+@pytest.mark.usefixtures("set_tz_central")
+def test_update_photo_date_time_no_timezone_name(tmp_path):
+    """Test update_photo_date_time with a photo that has no timezone name, #1817"""
+    uuid = "53615D56-91F7-4908-81F1-B93B5DEA7449"
+    library = tmp_path / "Library.photoslibrary"
+    shutil.copytree(
+        "tests/TestTimeWarp-13.6.9.photoslibrary/database", library / "database"
+    )
+    with sqlite3.connect(library / "database" / "Photos.sqlite") as conn:
+        conn.execute(
+            """ UPDATE ZADDITIONALASSETATTRIBUTES SET ZTIMEZONENAME = NULL
+                WHERE ZASSET = (SELECT Z_PK FROM ZASSET WHERE ZUUID = ?)""",
+            (uuid,),
+        )
+
+    # photoscript.Photo drives Photos via AppleScript; only these attributes are used
+    photo = SimpleNamespace(
+        uuid=uuid, filename="IMG_0001.jpeg", date=datetime.datetime(2020, 1, 1)
+    )
+    update_photo_date_time(
+        library_path=str(library),
+        photo=photo,
+        date=datetime.date(2011, 1, 15),
+        time=datetime.time(12, 0, 0),
+        date_delta=None,
+        time_delta=None,
+        verbose=lambda *args, **kwargs: None,
+    )
+    # 12:00 in the photo's GMT-0700 offset is 13:00 Central (CST)
+    assert photo.date == datetime.datetime(2011, 1, 15, 13, 0, 0)
