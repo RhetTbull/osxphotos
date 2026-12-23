@@ -1672,6 +1672,11 @@ class PhotoExporter:
         exported_paths = []
         for fname in exported_files:
             path = pathlib.Path(tmpdir.name) / fname
+            if path.suffix.lower() == ".aae":
+                # Photos may also export the adjustments sidecar of an edited photo
+                # (e.g. IMG_O1234.aae); it is not the image, see #2358
+                # (.aae files are exported from the library if requested, see _export_aae)
+                continue
             if (
                 len(exported_files) > 1
                 and not live_photo
