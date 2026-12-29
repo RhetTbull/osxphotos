@@ -423,3 +423,107 @@ def test_group_files_to_import(tmp_path):
 @pytest.mark.parametrize("input_paths, expected_output", SORT_PATHS_DATA)
 def test_sort_paths(input_paths, expected_output):
     assert sort_paths(input_paths) == expected_output
+
+
+def _copy_stub_media(
+    tmp_path: pathlib.Path, filenames: tuple[str, ...]
+) -> list[pathlib.Path]:
+    cwd = pathlib.Path().cwd()
+    raw_src = cwd / "tests/test-images" / RAW_PAIR_RAW
+    jpg_src = cwd / "tests/test-images" / RAW_PAIR_JPEG
+    aae_src = cwd / "tests/test-images" / RAW_PAIR_EDITED_AAE
+    edited_src = cwd / "tests/test-images" / RAW_PAIR_EDITED_JPEG_EDITED
+    paths = []
+    for name in filenames:
+        ext = pathlib.Path(name).suffix.lower()
+        if ext == ".aae":
+            src = aae_src
+        elif "_edited" in name:
+            src = (
+                raw_src
+                if ext in (".arw", ".cr2", ".dng", ".nef", ".orf", ".rw2")
+                else edited_src
+            )
+        elif ext in (".arw", ".cr2", ".dng", ".nef", ".orf", ".rw2"):
+            src = raw_src
+        else:
+            src = jpg_src
+        dest = tmp_path / name
+        shutil.copy(src, dest)
+        paths.append(dest)
+    return paths
+
+
+@pytest.mark.parametrize(
+    "raw_name,jpeg_name",
+    [
+        ("IMG_1234.dng", "IMG_1234.jpg"),
+        ("IMG_1234.cr2", "IMG_1234.jpg"),
+        ("IMG_1234.orf", "IMG_1234.jpg"),
+        ("IMG_1234.rw2", "IMG_1234.jpg"),
+    ],
+)
+def test_group_files_to_import_raw_pair_order(tmp_path, raw_name, jpeg_name):
+    """RAW+JPEG pairs must always be ordered (non-RAW, RAW) regardless of RAW extension."""
+    files = _copy_stub_media(tmp_path, (raw_name, jpeg_name))
+    results = group_files_to_import(
+        files=files,
+        auto_live=False,
+        edited_suffix="_edited",
+        relative_filepath=None,
+        exiftool_path=None,
+        sidecar=False,
+        sidecar_filename_template=None,
+        verbose=lambda *args, **kwargs: None,
+        no_progress=True,
+    )
+    assert [[p.name for p in group] for group in results] == [[jpeg_name, raw_name]]
+
+
+@pytest.mark.parametrize(
+    "filenames,expected_groups",
+    [
+        (
+            ("IMG_1234.dng", "IMG_1234.orf", "IMG_1234.jpeg"),
+            [("IMG_1234.jpeg",), ("IMG_1234.dng",), ("IMG_1234.orf",)],
+        ),
+        (
+            ("IMG_1234.cr2", "IMG_1234.dng", "IMG_1234.jpeg"),
+            [("IMG_1234.jpeg",), ("IMG_1234.cr2",), ("IMG_1234.dng",)],
+        ),
+        (
+            ("IMG_1234.dng", "IMG_1234.orf", "IMG_1234.jpeg", "IMG_1234.AAE"),
+            [
+                ("IMG_1234.jpeg",),
+                ("IMG_1234.dng",),
+                ("IMG_1234.orf",),
+                ("IMG_1234.AAE",),
+            ],
+        ),
+        (
+            ("IMG_1234.heic", "IMG_1234.jpeg", "IMG_1234.dng"),
+            [("IMG_1234.heic",), ("IMG_1234.jpeg",), ("IMG_1234.dng",)],
+        ),
+        (
+            ("IMG_1234.JPG", "IMG_1234.cr2", "IMG_1234_edited.cr2", "IMG_1234.AAE"),
+            [("IMG_1234.JPG", "IMG_1234.cr2", "IMG_1234.AAE", "IMG_1234_edited.cr2")],
+        ),
+    ],
+)
+def test_group_files_to_import_multiple_raw_with_jpeg(
+    tmp_path, filenames, expected_groups
+):
+    """Groups with multiple RAW or multiple non-RAW originals sharing a stem unpack into singletons."""
+    files = _copy_stub_media(tmp_path, filenames)
+    results = group_files_to_import(
+        files=files,
+        auto_live=False,
+        edited_suffix="_edited",
+        relative_filepath=None,
+        exiftool_path=None,
+        sidecar=False,
+        sidecar_filename_template=None,
+        verbose=lambda *args, **kwargs: None,
+        no_progress=True,
+    )
+    assert [tuple(p.name for p in group) for group in results] == expected_groups

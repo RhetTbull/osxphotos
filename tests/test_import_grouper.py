@@ -265,6 +265,33 @@ def test_sort_paths():
         assert actual == expected, f"Test input: {input}"
 
 
+@pytest.mark.parametrize(
+    "raw_name,non_raw_name",
+    [
+        ("IMG_1234.arw", "IMG_1234.jpg"),
+        ("IMG_1234.cr2", "IMG_1234.jpg"),
+        ("IMG_1234.CR2", "IMG_1234.JPG"),
+        ("IMG_1234.dng", "IMG_1234.jpeg"),
+        ("IMG_1234.DNG", "IMG_1234.jpg"),
+        ("IMG_1234.nef", "IMG_1234.jpg"),
+        ("IMG_1234.orf", "IMG_1234.jpg"),
+        ("IMG_1234.rw2", "IMG_1234.jpg"),
+    ],
+)
+def test_sort_paths_non_raw_before_raw(raw_name, non_raw_name):
+    """Non-RAW image must always sort before its paired RAW file regardless of extension or case."""
+    raw_path = pathlib.Path("/tmp/test/path") / raw_name
+    non_raw_path = pathlib.Path("/tmp/test/path") / non_raw_name
+    assert sort_paths([raw_path, non_raw_path], lambda p: p) == [
+        non_raw_path,
+        raw_path,
+    ]
+    assert sort_paths([non_raw_path, raw_path], lambda p: p) == [
+        non_raw_path,
+        raw_path,
+    ]
+
+
 def execute_grouping_test(
     expected: tuple[tuple[str, ...], ...], input: tuple[str, ...] | None = None
 ):
