@@ -205,6 +205,8 @@ Template Substitutions
      - True if template is being rendered for the edited version of a photo, otherwise False.
    * - {favorite}
      - Photo has been marked as favorite?; True/False value, use in format '{favorite?VALUE_IF_TRUE,VALUE_IF_FALSE}'
+   * - {rating}
+     - Star rating of the photo as a number from 1 to 5; returns no value if the photo is unrated. Star ratings require Photos on macOS 27 or later. To test whether a photo is rated, use format '{rating?VALUE_IF_TRUE,VALUE_IF_FALSE}'; to test for a minimum rating, use format '{rating >= 4?VALUE_IF_TRUE,VALUE_IF_FALSE}'
    * - {burst}
      - If photo is a burst photo, returns the stem of the burst's key photo, e.g. 'IMG_1234', otherwise returns no value.
    * - {created}
@@ -378,7 +380,7 @@ Template Substitutions
    * - {tab}
      - :A tab: '\t'
    * - {osxphotos_version}
-     - The osxphotos version, e.g. '0.78.3'
+     - The osxphotos version, e.g. '0.78.4'
    * - {osxphotos_cmd_line}
      - The full command line used to run osxphotos
    * - {album}

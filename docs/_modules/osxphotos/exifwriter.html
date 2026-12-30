@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
 
     <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
-        <title>osxphotos.exifwriter - osxphotos 0.78.3 documentation</title>
+        <title>osxphotos.exifwriter - osxphotos 0.78.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">osxphotos 0.78.3 documentation</div></a>
+      <a href="../../index.html"><div class="brand">osxphotos 0.78.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">osxphotos 0.78.3 documentation</span>
+  <span class="sidebar-brand-text">osxphotos 0.78.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -263,6 +263,7 @@
     <span class="s2">"ExifWriter"</span><span class="p">,</span>
     <span class="s2">"exif_options_from_locals"</span><span class="p">,</span>
     <span class="s2">"exif_options_from_options"</span><span class="p">,</span>
+    <span class="s2">"xmp_rating_for_photo"</span><span class="p">,</span>
 <span class="p">]</span>
 
 
@@ -278,7 +279,7 @@
 <span class="sd">        description_template (str): Optional template string that will be rendered for use as photo description</span>
 <span class="sd">        exiftool_flags (list of str): Optional list of flags to pass to exiftool when using exiftool option, e.g ["-m", "-F"]</span>
 <span class="sd">        face_regions: (bool, default=True): if True, will export face regions</span>
-<span class="sd">        favorite_rating (bool): if True, set XMP:Rating=5 for favorite images and XMP:Rating=0 for non-favorites</span>
+<span class="sd">        favorite_rating (bool): if True, set XMP:Rating=5 for favorite images; non-favorites get their star rating (XMP:Rating=0 if unrated)</span>
 <span class="sd">        ignore_date_modified (bool): for use with sidecar and exiftool; if True, sets EXIF:ModifyDate to EXIF:DateTimeOriginal even if date_modified is set</span>
 <span class="sd">        keyword_template (list of str): list of template strings that will be rendered as used as keywords</span>
 <span class="sd">        keywords (bool): if True, include keywords in exported metadata</span>
@@ -286,6 +287,7 @@
 <span class="sd">        merge_exif_keywords (bool): if True, merged keywords found in file's exif data (requires exiftool)</span>
 <span class="sd">        merge_exif_persons (bool): if True, merged persons found in file's exif data (requires exiftool)</span>
 <span class="sd">        persons (bool): if True, include persons in exported metadata</span>
+<span class="sd">        rating (bool): if True, include star rating (XMP:Rating) in exported metadata</span>
 <span class="sd">        render_options (RenderOptions): Optional osxphotos.phototemplate.RenderOptions instance to specify options for rendering templates</span>
 <span class="sd">        replace_keywords (bool): if True, keyword_template replaces any keywords, otherwise it's additive</span>
 <span class="sd">        strip (bool): if True, strip whitespace from rendered templates</span>
@@ -307,6 +309,7 @@
     <span class="n">merge_exif_keywords</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">merge_exif_persons</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">persons</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">rating</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">render_options</span><span class="p">:</span> <span class="n">RenderOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">replace_keywords</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">strip</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
@@ -622,15 +625,10 @@
         <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">face_regions</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">face_info</span><span class="p">:</span>
             <span class="n">exif</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_mwg_face_regions_exiftool</span><span class="p">())</span>
 
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">rating</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">exif</span><span class="p">[</span><span class="s2">"XMP:Rating"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">rating</span>
-
-        <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">favorite_rating</span><span class="p">:</span>
-            <span class="n">exif</span><span class="p">[</span><span class="s2">"XMP:Rating"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">5</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">favorite</span> <span class="k">else</span> <span class="mi">0</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">_db</span><span class="o">.</span><span class="n">_source</span> <span class="o">==</span> <span class="s2">"iPhoto"</span><span class="p">:</span>
-            <span class="c1"># iPhoto (but not Photos) has star rating so use those</span>
-            <span class="n">exif</span><span class="p">[</span><span class="s2">"XMP:Rating"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">rating</span>
+        <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">rating</span> <span class="ow">or</span> <span class="n">options</span><span class="o">.</span><span class="n">favorite_rating</span><span class="p">:</span>
+            <span class="n">rating</span> <span class="o">=</span> <span class="n">xmp_rating_for_photo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="p">,</span> <span class="n">options</span><span class="o">.</span><span class="n">favorite_rating</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">rating</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">exif</span><span class="p">[</span><span class="s2">"XMP:Rating"</span><span class="p">]</span> <span class="o">=</span> <span class="n">rating</span>
 
         <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">location</span><span class="p">:</span>
             <span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">)</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">location</span>
@@ -835,6 +833,29 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">xmp_rating_for_photo</span><span class="p">(</span><span class="n">photo</span><span class="p">:</span> <span class="n">PhotoInfo</span><span class="p">,</span> <span class="n">favorite_rating</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the value to write to XMP:Rating for photo or None if no rating should be written.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        photo: PhotoInfo object for the photo</span>
+<span class="sd">        favorite_rating: if True, favorites are rated 5 and non-favorites use their</span>
+<span class="sd">            star rating, which is 0 if the photo is unrated</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        int rating from 0 to 5, or None if XMP:Rating should not be written</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        Without favorite_rating, an unrated photo returns None so XMP:Rating is not written,</span>
+<span class="sd">        except for iPhoto libraries which always write the iPhoto rating.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">favorite_rating</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">5</span> <span class="k">if</span> <span class="n">photo</span><span class="o">.</span><span class="n">favorite</span> <span class="k">else</span> <span class="n">photo</span><span class="o">.</span><span class="n">rating</span>
+    <span class="n">is_iphoto</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">photo</span><span class="p">,</span> <span class="s2">"_db"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s2">"_source"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"iPhoto"</span>
+    <span class="k">if</span> <span class="n">photo</span><span class="o">.</span><span class="n">rating</span> <span class="ow">or</span> <span class="n">is_iphoto</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">photo</span><span class="o">.</span><span class="n">rating</span>
+    <span class="k">return</span> <span class="kc">None</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">utc_offset_time</span><span class="p">(</span><span class="n">dt</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Find the UTC offset for a datetime in format expected by exiftool (+/-HH:MM)</span>
 
@@ -908,7 +929,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e342793f"></script>
+</div><script src="../../_static/documentation_options.js?v=28cbe9f2"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

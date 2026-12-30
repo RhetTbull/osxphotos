@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
 
     <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
-        <title>osxphotos.photosdb.photosdb - osxphotos 0.78.3 documentation</title>
+        <title>osxphotos.photosdb.photosdb - osxphotos 0.78.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">osxphotos 0.78.3 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">osxphotos 0.78.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">osxphotos 0.78.3 documentation</span>
+  <span class="sidebar-brand-text">osxphotos 0.78.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -689,7 +689,12 @@
 
         <span class="c1"># If Photos &gt;= 5, actual data isn't in photos.db but in Photos.sqlite</span>
         <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_db_version</span><span class="p">)</span> <span class="o">&gt;</span> <span class="nb">int</span><span class="p">(</span><span class="n">_PHOTOS_4_VERSION</span><span class="p">):</span>
-            <span class="n">verbose</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Processing database </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_filepath</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dbfile_actual</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="c1"># only announce the file if it is a different file from the one announced above</span>
+            <span class="c1"># for the version check; when the caller passed the Photos.sqlite path directly</span>
+            <span class="c1"># and no photos.db exists beside it, both are the same file and the message</span>
+            <span class="c1"># would otherwise be printed twice (#2001)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbfile_actual</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbfile</span><span class="p">:</span>
+                <span class="n">verbose</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Processing database </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_filepath</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dbfile_actual</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="c1"># if database is exclusively locked, make a copy of it and use the copy</span>
             <span class="k">if</span> <span class="n">sqlite_db_is_locked</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_dbfile_actual</span><span class="p">):</span>
                 <span class="n">verbose</span><span class="p">(</span><span class="s2">"Database locked, creating temporary copy."</span><span class="p">)</span>
@@ -1601,6 +1606,10 @@
             <span class="c1"># spatial (Apple Vision Pro) photos not available &lt;= _PHOTOS_4_VERSION</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"spatial"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
 
+            <span class="c1"># star ratings not available &lt;= _PHOTOS_4_VERSION; Photos 1's migration</span>
+            <span class="c1"># turned iPhoto ratings into keywords so RKVersion.mainRating is not used</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"rating"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+
             <span class="c1"># selfies (front facing camera, RKVersion.selfPortrait == 1)</span>
             <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="mi">27</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"selfie"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">27</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span>
@@ -2200,6 +2209,15 @@
             <span class="k">else</span> <span class="s2">"null"</span>
         <span class="p">)</span>
 
+        <span class="c1"># ZASSET.ZRATING holds the user's star rating (0 = unrated, 1-5 = stars).</span>
+        <span class="c1"># The column was added in macOS 27; check for the column directly as with</span>
+        <span class="c1"># ZSPATIALTYPE rather than relying on the version.</span>
+        <span class="n">rating</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">asset_table</span><span class="si">}</span><span class="s2">.ZRATING"</span>
+            <span class="k">if</span> <span class="s2">"ZRATING"</span> <span class="ow">in</span> <span class="n">sqlite_columns</span><span class="p">(</span><span class="n">conn</span><span class="p">,</span> <span class="n">asset_table</span><span class="p">)</span>
+            <span class="k">else</span> <span class="s2">"null"</span>
+        <span class="p">)</span>
+
         <span class="c1"># Look for all combinations of persons and pictures</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Getting information about persons"</span><span class="p">)</span>
 
@@ -2522,7 +2540,8 @@
 <span class="s2">            """</span>
 
         <span class="n">sql</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">""",</span>
-<span class="s2">            </span><span class="si">{</span><span class="n">spatial_type</span><span class="si">}</span>
+<span class="s2">            </span><span class="si">{</span><span class="n">spatial_type</span><span class="si">}</span><span class="s2">,</span>
+<span class="s2">            </span><span class="si">{</span><span class="n">rating</span><span class="si">}</span>
 <span class="s2">        """</span>
 
         <span class="n">sql</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">"""</span>
@@ -2582,6 +2601,7 @@
         <span class="c1"># 45   ZADDITIONALASSETATTRIBUTES.ZIMPORTEDBYDISPLAYNAME</span>
         <span class="c1"># 46   ZADDITIONALASSETATTRIBUTES.ZIMPORTEDBYBUNDLEIDENTIFIER</span>
         <span class="c1"># 47   ZASSET.ZSPATIALTYPE (or null if column not present) -- 0 = 2D, 1 = native spatial, 2 = converted spatial</span>
+        <span class="c1"># 48   ZASSET.ZRATING (or null if column not present) -- 0 = unrated, 1-5 = star rating</span>
 
         <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
             <span class="n">uuid</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
@@ -2646,7 +2666,6 @@
                 <span class="n">info</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
             <span class="n">info</span><span class="p">[</span><span class="s2">"UTI"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">18</span><span class="p">]</span>
-            <span class="n">info</span><span class="p">[</span><span class="s2">"UTI_original"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># filled in later</span>
 
             <span class="c1"># handle burst photos</span>
             <span class="c1"># if burst photo, determine whether or not it's a selected burst photo</span>
@@ -2695,6 +2714,9 @@
             <span class="c1"># spatial media type (Apple Vision Pro); 0 if not spatial or column not present</span>
             <span class="c1"># 1 == native spatial capture, 2 == 2D photo converted to spatial</span>
             <span class="n">info</span><span class="p">[</span><span class="s2">"spatial"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">47</span><span class="p">]</span> <span class="ow">or</span> <span class="mi">0</span>
+
+            <span class="c1"># star rating (macOS 27+); 0 if unrated or column not present</span>
+            <span class="n">info</span><span class="p">[</span><span class="s2">"rating"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">48</span><span class="p">]</span> <span class="ow">or</span> <span class="mi">0</span>
 
             <span class="c1"># Set panorama from either KindSubType or RenderedValue</span>
             <span class="n">info</span><span class="p">[</span><span class="s2">"panorama"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">21</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">row</span><span class="p">[</span><span class="mi">22</span><span class="p">]</span> <span class="o">==</span> <span class="mi">6</span><span class="p">)</span>
@@ -2894,7 +2916,7 @@
 <span class="s2">                ZINTERNALRESOURCE.ZREMOTEAVAILABILITY,</span>
 <span class="s2">                ZINTERNALRESOURCE.ZDATASTORESUBTYPE,</span>
 <span class="s2">                </span><span class="si">{</span><span class="n">uti_original_column</span><span class="si">}</span><span class="s2">,</span>
-<span class="s2">                null</span>
+<span class="s2">                CASE WHEN ZINTERNALRESOURCE.ZVERSION = 0 THEN ZINTERNALRESOURCE.ZRESOURCETYPE END</span>
 <span class="s2">                FROM </span><span class="si">{</span><span class="n">asset_table</span><span class="si">}</span>
 <span class="s2">                JOIN ZADDITIONALASSETATTRIBUTES ON ZADDITIONALASSETATTRIBUTES.ZASSET = </span><span class="si">{</span><span class="n">asset_table</span><span class="si">}</span><span class="s2">.Z_PK</span>
 <span class="s2">                JOIN ZINTERNALRESOURCE ON ZINTERNALRESOURCE.ZASSET = ZADDITIONALASSETATTRIBUTES.ZASSET</span>
@@ -2920,8 +2942,8 @@
         <span class="c1"># 1 ZINTERNALRESOURCE.ZLOCALAVAILABILITY,</span>
         <span class="c1"># 2 ZINTERNALRESOURCE.ZREMOTEAVAILABILITY,</span>
         <span class="c1"># 3 ZINTERNALRESOURCE.ZDATASTORESUBTYPE,</span>
-        <span class="c1"># 4 ZINTERNALRESOURCE.ZUNIFORMTYPEIDENTIFIER,</span>
-        <span class="c1"># 5 ZUNIFORMTYPEIDENTIFIER.ZIDENTIFIER</span>
+        <span class="c1"># 4 resource UTI (compact representation on Photos 7+)</span>
+        <span class="c1"># 5 full UTI on Photos 5/6, or the version-0 resource type on Photos 7+</span>
 
         <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">c</span><span class="p">:</span>
             <span class="n">uuid</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
@@ -2929,7 +2951,14 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"localAvailability"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"remoteAvailability"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
                 <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"UTI_original"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span>
+                    <span class="n">info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="n">photos_ver</span> <span class="o">&lt;</span> <span class="mi">7</span><span class="p">:</span>
+                        <span class="n">info</span><span class="p">[</span><span class="s2">"UTI_original"</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span>
+                    <span class="k">elif</span> <span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="n">info</span><span class="p">[</span><span class="s2">"UTI_original"</span><span class="p">]</span> <span class="o">=</span> <span class="n">uti_for_compact_uti</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span>
+                    <span class="k">elif</span> <span class="n">row</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+                        <span class="c1"># Prefer the still original when both still and video are present.</span>
+                        <span class="n">info</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"UTI_original"</span><span class="p">,</span> <span class="n">uti_for_compact_uti</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="mi">4</span><span class="p">]))</span>
 
                 <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_dbphotos</span><span class="p">[</span><span class="n">uuid</span><span class="p">][</span><span class="s2">"isMissing"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
@@ -3986,7 +4015,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=e342793f"></script>
+</div><script src="../../../_static/documentation_options.js?v=28cbe9f2"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

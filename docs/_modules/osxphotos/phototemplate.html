@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
 
     <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
-        <title>osxphotos.phototemplate - osxphotos 0.78.3 documentation</title>
+        <title>osxphotos.phototemplate - osxphotos 0.78.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">osxphotos 0.78.3 documentation</div></a>
+      <a href="../../index.html"><div class="brand">osxphotos 0.78.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">osxphotos 0.78.3 documentation</span>
+  <span class="sidebar-brand-text">osxphotos 0.78.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -318,6 +318,10 @@
     <span class="s2">"</span><span class="si">{edited}</span><span class="s2">"</span><span class="p">:</span> <span class="s2">"True if photo has been edited (has adjustments), otherwise False; use in format '{edited?VALUE_IF_TRUE,VALUE_IF_FALSE}'"</span><span class="p">,</span>
     <span class="s2">"</span><span class="si">{edited_version}</span><span class="s2">"</span><span class="p">:</span> <span class="s2">"True if template is being rendered for the edited version of a photo, otherwise False. "</span><span class="p">,</span>
     <span class="s2">"</span><span class="si">{favorite}</span><span class="s2">"</span><span class="p">:</span> <span class="s2">"Photo has been marked as favorite?; True/False value, use in format '{favorite?VALUE_IF_TRUE,VALUE_IF_FALSE}'"</span><span class="p">,</span>
+    <span class="s2">"</span><span class="si">{rating}</span><span class="s2">"</span><span class="p">:</span> <span class="s2">"Star rating of the photo as a number from 1 to 5; returns no value if the photo is unrated. "</span>
+    <span class="s2">"Star ratings require Photos on macOS 27 or later. "</span>
+    <span class="s2">"To test whether a photo is rated, use format '{rating?VALUE_IF_TRUE,VALUE_IF_FALSE}'; "</span>
+    <span class="s2">"to test for a minimum rating, use format '{rating &gt;= 4?VALUE_IF_TRUE,VALUE_IF_FALSE}'"</span><span class="p">,</span>
     <span class="s2">"</span><span class="si">{burst}</span><span class="s2">"</span><span class="p">:</span> <span class="s2">"If photo is a burst photo, returns the stem of the burst's key photo, e.g. 'IMG_1234', otherwise returns no value."</span><span class="p">,</span>
     <span class="s2">"</span><span class="si">{created}</span><span class="s2">"</span><span class="p">:</span> <span class="s2">"Photo's creation date in ISO format, e.g. '2020-03-22'"</span><span class="p">,</span>
     <span class="s2">"</span><span class="si">{created.date}</span><span class="s2">"</span><span class="p">:</span> <span class="s2">"Photo's creation date in ISO format, e.g. '2020-03-22'"</span><span class="p">,</span>
@@ -1198,6 +1202,8 @@
             <span class="n">value</span> <span class="o">=</span> <span class="s2">"edited_version"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">edited_version</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="k">elif</span> <span class="n">field</span> <span class="o">==</span> <span class="s2">"favorite"</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="s2">"favorite"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">favorite</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">elif</span> <span class="n">field</span> <span class="o">==</span> <span class="s2">"rating"</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">rating</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">rating</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="k">elif</span> <span class="n">field</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"created"</span><span class="p">):</span>
             <span class="n">value</span> <span class="o">=</span> <span class="n">format_date_field</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">photo</span><span class="o">.</span><span class="n">date</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">field</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"modified"</span><span class="p">):</span>
@@ -2227,7 +2233,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e342793f"></script>
+</div><script src="../../_static/documentation_options.js?v=28cbe9f2"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

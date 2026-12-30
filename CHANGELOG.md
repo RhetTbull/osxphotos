@@ -2,6 +2,61 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v0.78.4](https://github.com/RhetTbull/osxphotos/compare/v0.78.3...v0.78.4)
+
+Support for Photos star ratings (macOS 27+), a new `PhotoInfo.cloud_asset_guid` property, and security fixes for exiftool argument injection through crafted file names and for unverified TLS in the PyPI version check, plus fixes for `--load-config` with `--sidecar-template`, AppleScript export of edited photos, `timewarp`, RAW+JPEG import grouping, and JSON reports with `--append`.
+
+### 2026-12-30
+
+#### Added
+
+- Added support for Photos star ratings (macOS 27+): `PhotoInfo.rating`, a `--rating` query option (0-5, ranges like `4-5`, repeatable) and `QueryOptions.rating`, a `{rating}` template field, and the rating in `inspect`, `info`, and `query` CSV output. `export --exiftool` and XMP/JSON sidecars write `XMP:Rating` for rated photos, and `push-exif` supports `rating` in `METADATA` and comparisons (#2310, #2343, thanks @lemerv for requesting).
+- Added `PhotoInfo.cloud_asset_guid`, the cloud asset GUID for iCloud and shared-album photos (populated for shared-album photos where `cloud_guid` and `fingerprint` are `None`). It is also available in templates as `{photo.cloud_asset_guid}` and is included in `PhotoInfo.asdict(shallow=False)` and `query --json` (#2295, #2344, thanks @WJDdidi-1 for the code and @bexelbie for requesting).
+- `PhotoInfo.asdict(shallow=False)` and `PhotoInfo.json(shallow=False)` now include `share_participant_info` and `share_participants` for photos in a shared iCloud library (#1739, #2346, thanks @VamikaSinghal).
+- Added a warning to the README that osxphotos.com is not an official site and is not affiliated with this project.
+
+#### Changed
+
+- `export --favorite-rating` now sets `XMP:Rating` to 5 for favorites and to the photo's star rating (0 if unrated) for everything else, instead of 0 for all non-favorites (#2343).
+- On Photos 7+, `PhotoInfo.uti_original` is now read from the original resource record in the library instead of being guessed from the file name extension, so an edited DNG without an extension is no longer reported as JPEG and is found by `query --uti raw-image` (#2308, #2334, thanks @gezerui888).
+- osxphotos now uses `tomllib` (or `tomli` on Python 3.10) to read config files and saved export database settings; `tomli` is a new dependency on Python 3.10 only (#1716, #2363).
+- Bumped `ruff` to 0.17.8 (dev dependency) (#2345, #2355).
+
+#### Removed
+
+#### Fixed
+
+- Fixed a command execution vulnerability (CWE-88): a file name containing newlines could inject arguments, including `-if` Perl expressions, into the exiftool process used by osxphotos. File names containing newlines are now rejected and recorded as export errors, relative file names starting with `-` are no longer read as options, and struct values such as face region names are escaped, which also fixes face names containing `,`, `]`, `}`, or `|` (#2339, #2341, thanks @r3vpwnx for reporting).
+- Fixed the PyPI version check used by `osxphotos self update` disabling TLS certificate verification (#2327, #2352, thanks @WJDdidi-1 for the fix and @ldjessee-code for reporting).
+- Fixed `--load-config` failing on a config saved with `--save-config` that includes `--sidecar-template`. Dates with UTC offsets that include seconds are now saved in UTC so the file remains valid TOML (#1716, #2363, thanks @enieuwy for the fix and @Syntaxheld for reporting).
+- Fixed exporting the original of an edited photo with `--use-photos-export` on Photos 12 (macOS 27) writing the `.aae` adjustments sidecar as the image; the sidecar is now skipped (#2358, #2359, thanks @jo-math).
+- Fixed `timewarp` crashing with `AttributeError: 'NoneType' object has no attribute 'lower'` when a photo has a timezone offset but no timezone name (#1817, #2360, thanks @toyeshhm for the fix and @rami14 for reporting).
+- `timewarp --pull-exif`, `--push-exif`, and `--compare-exif` now print a warning when a photo's original file is missing from disk (for example with Optimize Mac Storage) instead of skipping it silently or showing empty EXIF values (#2249, #2351, thanks @imssurya).
+- Fixed `import` pairing RAW and JPEG files inconsistently depending on the RAW file extension: non-RAW files now always sort before RAW files, and a group with more than one RAW file sharing the same name is imported as individual files instead of guessing which RAW to pair (#1842, #2361, thanks @facunditas).
+- Fixed `--report` JSON files becoming invalid when `--append` added no records, which made the next appending run fail with `JSONDecodeError`; an existing empty report file is now also handled (#1835, #2362, thanks @MohitDesabathina).
+- Fixed `exportdb --delete-file` processing only the first file when given more than once (#2354, thanks @vinilpolepalli).
+- Fixed the "Processing database" message being shown twice for the same database file with `--verbose` (#2001, #2336, thanks @WJDdidi-1).
+- Fixed the Homebrew tap release workflow committing a formula with an empty URL and SHA256, which broke `brew tap` (#2349, #2350, thanks @rizwank for reporting).
+
+#### Contributors
+
+* @enieuwy [@enieuwy](https://github.com/enieuwy) for code
+* @facunditas [@facunditas](https://github.com/facunditas) for code
+* @gezerui888 [@gezerui888](https://github.com/gezerui888) for code
+* @imssurya [@imssurya](https://github.com/imssurya) for code
+* @jo-math [@jo-math](https://github.com/jo-math) for code
+* @ldjessee-code [@ldjessee-code](https://github.com/ldjessee-code) for bug report
+* @MohitDesabathina [@MohitDesabathina](https://github.com/MohitDesabathina) for code
+* @r3vpwnx [@r3vpwnx](https://github.com/r3vpwnx) for bug report
+* @rami14 [@rami14](https://github.com/rami14) for bug report
+* @rizwank [@rizwank](https://github.com/rizwank) for bug report
+* @Syntaxheld [@Syntaxheld](https://github.com/Syntaxheld) for bug report
+* @toyeshhm [@toyeshhm](https://github.com/toyeshhm) for code
+* @VamikaSinghal [@VamikaSinghal](https://github.com/VamikaSinghal) for code
+* @vinilpolepalli [@vinilpolepalli](https://github.com/vinilpolepalli) for code
+* @WJDdidi-1 [@WJDdidi-1](https://github.com/WJDdidi-1) for code
+* @RhetTbull [@RhetTbull](https://github.com/RhetTbull) for code
+
 ## [v0.78.3](https://github.com/RhetTbull/osxphotos/compare/v0.78.2...v0.78.3)
 
 Faster incremental exports when photo metadata has not changed, a fix for osxphotos failing to start on Intel Macs with Python 3.13 or earlier, and fixes for concurrent `PhotoInfo.export()`, `timewarp --library`, and unnamed faces in XMP sidecars.

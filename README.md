@@ -952,6 +952,7 @@ The following template field substitutions are availabe for use the templating s
 |{edited}|True if photo has been edited (has adjustments), otherwise False; use in format '{edited?VALUE_IF_TRUE,VALUE_IF_FALSE}'|
 |{edited_version}|True if template is being rendered for the edited version of a photo, otherwise False. |
 |{favorite}|Photo has been marked as favorite?; True/False value, use in format '{favorite?VALUE_IF_TRUE,VALUE_IF_FALSE}'|
+|{rating}|Star rating of the photo as a number from 1 to 5; returns no value if the photo is unrated. Star ratings require Photos on macOS 27 or later. To test whether a photo is rated, use format '{rating?VALUE_IF_TRUE,VALUE_IF_FALSE}'; to test for a minimum rating, use format '{rating >= 4?VALUE_IF_TRUE,VALUE_IF_FALSE}'|
 |{burst}|If photo is a burst photo, returns the stem of the burst's key photo, e.g. 'IMG_1234', otherwise returns no value.|
 |{created}|Photo's creation date in ISO format, e.g. '2020-03-22'|
 |{created.date}|Photo's creation date in ISO format, e.g. '2020-03-22'|
@@ -1038,7 +1039,7 @@ The following template field substitutions are availabe for use the templating s
 |{cr}|A carriage return: '\r'|
 |{crlf}|A carriage return + line feed: '\r\n'|
 |{tab}|:A tab: '\t'|
-|{osxphotos_version}|The osxphotos version, e.g. '0.78.3'|
+|{osxphotos_version}|The osxphotos version, e.g. '0.78.4'|
 |{osxphotos_cmd_line}|The full command line used to run osxphotos|
 |{album}|Album(s) photo is contained in|
 |{folder_album}|Folder path + album photo is contained in. e.g. 'Folder/Subfolder/Album' or just 'Album' if no enclosing folder|
