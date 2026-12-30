@@ -7294,6 +7294,52 @@ def test_export_cleanup_ignore_dot_files(isolated_fs):
     assert pathlib.Path("./.do_not_delete_me").is_file()
 
 
+def test_export_cleanup_ds_store(isolated_fs):
+    """test export with --cleanup flag deletes directories that contain only .DS_Store (#2184)"""
+
+    runner = CliRunner()
+    args = ["--library", CLI_PHOTOS_DB, ".", "-V", "--uuid", UUID_LOCATION]
+    result = runner.invoke(export, args)
+    assert result.exit_code == 0
+
+    # nested directories with nothing but .DS_Store should be deleted
+    os.makedirs("empty/nested")
+    pathlib.Path("empty/.DS_Store").touch()
+    pathlib.Path("empty/nested/.DS_Store").touch()
+    # other dot files and .DS_Store files matched by --keep should not be deleted
+    for filename in [".DS_Store", "dot/.DS_Store", "dot/.hidden", "keep/.DS_Store"]:
+        pathlib.Path(filename).parent.mkdir(exist_ok=True)
+        pathlib.Path(filename).touch()
+
+    args += ["--update", "--cleanup", "--keep", "/keep/.DS_Store"]
+    result = runner.invoke(export, [*args, "--dry-run"])
+    assert result.exit_code == 0
+    assert "Deleted: 0 files, 1 directory" in result.output
+    assert pathlib.Path("empty/nested/.DS_Store").is_file()
+
+    result = runner.invoke(export, args)
+    assert result.exit_code == 0
+    assert "Deleted: 0 files, 2 directories" in result.output
+    assert not pathlib.Path("empty").exists()
+    assert pathlib.Path(".DS_Store").is_file()
+    assert pathlib.Path("dot/.DS_Store").is_file()
+    assert pathlib.Path("dot/.hidden").is_file()
+    assert pathlib.Path("keep/.DS_Store").is_file()
+
+
+def test_export_cleanup_ds_store_export_dir(isolated_fs):
+    """test export with --cleanup flag doesn't delete an export directory that contains only .DS_Store"""
+
+    os.mkdir("export")
+    pathlib.Path("export/.DS_Store").touch()
+    args = ["--library", CLI_PHOTOS_DB, "export", "-V", "--album", "EmptyAlbum"]
+    args += ["--exportdb", "export.db", "--update", "--cleanup"]
+    result = CliRunner().invoke(export, args)
+    assert result.exit_code == 0
+    assert "Deleted: 0 files, 0 directories" in result.output
+    assert pathlib.Path("export/.DS_Store").is_file()
+
+
 def test_export_cleanup_report(isolated_fs):
     """test export with --cleanup flag with --report in the export dir (#739)"""
 

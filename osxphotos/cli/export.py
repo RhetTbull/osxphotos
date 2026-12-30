@@ -3331,15 +3331,27 @@ def cleanup_files(
     for dirpath, _, _ in os.walk(dest_path, topdown=False):
         if dirpath in dirs_to_keep:
             continue
+        # Finder adds a .DS_Store file to any directory it opens so a directory that
+        # contains nothing else is empty, #2184 (but don't delete dest_path itself)
+        ds_store = os.path.join(dirpath, ".DS_Store")
+        ignore_ds_store = (
+            dirpath != os.fspath(dest_path)
+            and normalize_fs_path(ds_store.lower()) not in keepers
+        )
         # Use scandir to efficiently check if directory is empty
-        # This only reads one entry instead of listing the entire directory
+        # This stops at the first entry that's not .DS_Store instead of listing the entire directory
         try:
-            is_empty = next(os.scandir(dirpath), None) is None
+            with os.scandir(dirpath) as entries:
+                is_empty = all(
+                    ignore_ds_store and entry.name == ".DS_Store" for entry in entries
+                )
         except OSError:
             is_empty = False
         if is_empty:
             verbose(f"Deleting empty directory {dirpath}")
             try:
+                if os.path.exists(ds_store):
+                    fileutil.unlink(ds_store)
                 fileutil.rmdir(dirpath)
                 deleted_dirs.append(str(dirpath))
             except OSError as e:
