@@ -4736,3 +4736,45 @@ def test_faceinfo_no_face_sidecar_regions(tmp_path):
     assert f"<MPReg:PersonDisplayName>{name}</MPReg:PersonDisplayName>" not in xmp
     assert f"<mwg-rs:Name>{other}</mwg-rs:Name>" in xmp
     assert f"<MPReg:PersonDisplayName>{other}</MPReg:PersonDisplayName>" in xmp
+
+
+@pytest.mark.parametrize(
+    "source,stale",
+    [
+        ((2048, 1365), False),
+        ((1024, 682), False),
+        ((1365, 2048), True),
+        ((1536, 1365), True),
+    ],
+)
+def test_faceinfo_source_frame_regions(source, stale):
+    """A face detected on an image of another shape is left out of the face regions"""
+    import osxphotos
+    from osxphotos.exifwriter import ExifWriter
+    from osxphotos.sidecars import xmp_sidecar
+
+    photosdb = osxphotos.PhotosDB(dbfile=PHOTOS_DB_26)
+    face = _face(photosdb, UUID_PET_26)
+    # a detection Photos made before the 2048x1365 photo was cropped or rotated
+    info = photosdb._db_faceinfo_pk[face._pk]
+    info["sourcewidth"], info["sourceheight"] = source
+    face = _face(photosdb, UUID_PET_26)
+    other = _face(photosdb, UUID_PERSON_26).name
+
+    area = face.mwg_rs_area
+    rect = face.mpri_reg_rect
+    assert (area.w > 0 and area.h > 0) is not stale
+    assert (rect.w > 0 and rect.h > 0) is not stale
+
+    photo = photosdb.get_photo(UUID_FACES_26)
+    exif = ExifWriter(photo).exiftool_dict()
+    names = [r["Name"] for r in exif["XMP-mwg-rs:RegionInfo"]["RegionList"]]
+    assert (face.name in names) is not stale
+    assert other in names
+
+    xmp = xmp_sidecar(photo)
+    assert (f"<mwg-rs:Name>{face.name}</mwg-rs:Name>" in xmp) is not stale
+    assert (
+        f"<MPReg:PersonDisplayName>{face.name}</MPReg:PersonDisplayName>" in xmp
+    ) is not stale
+    assert f"<mwg-rs:Name>{other}</mwg-rs:Name>" in xmp
