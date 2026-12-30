@@ -2942,6 +2942,15 @@ def group_files_by_stem(
     )
 
 
+def _has_single_raw_with_stem(file_tuple: tuple[pathlib.Path, ...]) -> bool:
+    """Return True if exactly one RAW image shares the primary file's stem."""
+    primary_stem = file_tuple[0].stem.lower()
+    return (
+        sum(1 for f in file_tuple if f.stem.lower() == primary_stem and is_raw_image(f))
+        == 1
+    )
+
+
 def file_type_for_import_group(
     file_tuple: tuple[pathlib.Path, ...],
     auto_live: bool,
@@ -2971,7 +2980,12 @@ def file_type_for_import_group(
         elif is_live_pair(*file_tuple[:2]):
             file_type |= FILE_TYPE_IS_LIVE_PAIR
         elif is_raw_pair(*file_tuple[:2]):
-            file_type |= FILE_TYPE_IS_RAW_JPEG_PAIR
+            if _has_single_raw_with_stem(file_tuple):
+                file_type |= FILE_TYPE_IS_RAW_JPEG_PAIR
+            else:
+                # Multiple RAW files share the same stem (e.g. .dng, .orf, .jpeg);
+                # do not guess which RAW pairs with the non-RAW image.
+                return 0
         elif auto_live and is_possible_live_pair(*file_tuple[:2]):
             file_type |= FILE_TYPE_AUTO_LIVE_PAIR
             file_type |= FILE_TYPE_SHOULD_STAGE_FILES

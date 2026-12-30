@@ -1280,6 +1280,42 @@
       "contributions": [
         "bug"
       ]
+    },
+    {
+      "login": "enieuwy",
+      "name": "Ellis Nieuwpoort",
+      "avatar_url": "https://avatars.githubusercontent.com/u/121954036?v=4",
+      "profile": "https://github.com/enieuwy",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "vinilpolepalli",
+      "name": "vinilpolepalli",
+      "avatar_url": "https://avatars.githubusercontent.com/u/105608101?v=4",
+      "profile": "https://github.com/vinilpolepalli",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "MohitDesabathina",
+      "name": "MohitDesabathina",
+      "avatar_url": "https://avatars.githubusercontent.com/u/46832658?v=4",
+      "profile": "https://github.com/MohitDesabathina",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "facunditas",
+      "name": "Facundo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/204267806?v=4",
+      "profile": "https://github.com/facunditas",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 7,

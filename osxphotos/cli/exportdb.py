@@ -606,7 +606,7 @@ def exportdb(
             rich_echo(
                 f"Deleted [num]{count}[/] {pluralize(count, 'record', 'records')}."
             )
-            sys.exit(0)
+        sys.exit(0)
 
     if report:
         exportdb = ExportDB(export_db, export_dir)

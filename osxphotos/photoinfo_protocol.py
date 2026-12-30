@@ -285,6 +285,9 @@ class PhotoInfoProtocol(Protocol):
     def cloud_guid(self) -> str: ...
 
     @property
+    def cloud_asset_guid(self) -> str | None: ...
+
+    @property
     def cloud_owner_hashed_id(self) -> str: ...
 
     @property
@@ -347,6 +350,7 @@ class PhotoInfoMixin:
             "search_info",
             "search_info_normalized",
             "fingerprint",
+            "cloud_asset_guid",
             "syndicated",
             "shared_moment_info",
             "tzname",

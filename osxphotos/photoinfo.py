@@ -1812,6 +1812,16 @@ class PhotoInfo:
         return self._info["cloudMasterGUID"]
 
     @cached_property
+    def cloud_asset_guid(self) -> str | None:
+        """Returns the cloud asset GUID of the photo (ZGENERICASSET.ZCLOUDASSETGUID) or None if
+        the photo is not a cloud asset (Photos 5+ only)
+
+        Unlike cloud_guid, which is the cloud master GUID, this is populated for shared album
+        assets and can be used to match a photo against another system that stores it
+        """
+        return self._info["cloudAssetGUID"]
+
+    @cached_property
     def cloud_owner_hashed_id(self) -> str:
         """Returns the hashed iCloud ID of the owner of the shared photo (Photos 5+ only)"""
         return self._info["cloudownerhashedpersonid"]
@@ -2280,6 +2290,7 @@ class PhotoInfo:
             dict_data["burst_key"] = self.burst_key
             dict_data["burst_photos"] = [p.uuid for p in self.burst_photos]
             dict_data["burst_selected"] = self.burst_selected
+            dict_data["cloud_asset_guid"] = self.cloud_asset_guid
             dict_data["cloud_metadata"] = self.cloud_metadata
             dict_data["import_info"] = (
                 self.import_info.asdict() if self.import_info else {}

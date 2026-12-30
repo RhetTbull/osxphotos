@@ -234,17 +234,19 @@ def timezone_for_timedelta(
     raise ValueError("No matching named timezone found.")
 
 
-def get_valid_timezone(tz_name: str, dt: datetime.datetime) -> str:
+def get_valid_timezone(tz_name: str | None, dt: datetime.datetime) -> str:
     """Return a valid timezone name or raise a ValueError
 
     Args:
-        tz_name: timezone name
+        tz_name: timezone name; may be None if the Photos library has no timezone name for a photo
         dt: datetime object to use for validation
 
     Returns: valid timezone name
 
     Raises: ValueError if timezone is not valid
     """
+    if not tz_name:
+        raise ValueError(f"{tz_name!r} does not appear to be a valid timezone.")
     if tz_name.lower() in available_timezones_lc():
         return tz_name
 

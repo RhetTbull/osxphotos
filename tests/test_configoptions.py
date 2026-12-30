@@ -55,6 +55,44 @@ def test_load_from_str(tmpdir):
     assert cfg2.bar
 
 
+@pytest.mark.parametrize("from_file", [True, False], ids=["file", "string"])
+def test_sidecar_template_round_trip(tmp_path: pathlib.Path, from_file: bool):
+    """A sidecar template mixes strings with a nested array of options (#1716)."""
+    attrs = {"sidecar_template": ()}
+    cfg = ConfigOptions("export", attrs)
+    template = ("café.mako", "{filepath}.json", ("write_skipped", "strip_lines"))
+    cfg.sidecar_template = (template,)
+
+    loaded = ConfigOptions("export", attrs)
+    if from_file:
+        path = tmp_path / "config.toml"
+        cfg.write_to_file(path)
+        loaded.load_from_file(path)
+    else:
+        loaded.load_from_str(cfg.write_to_str())
+
+    (sidecar,) = loaded.sidecar_template
+    filename, pattern, flags = sidecar
+    assert (filename, pattern, tuple(flags)) == template
+
+
+@pytest.mark.parametrize("data", [b"[export\n", b"[export]\nname = '\xff'"])
+def test_invalid_config(tmp_path: pathlib.Path, data: bytes):
+    path = tmp_path / "config.toml"
+    path.write_bytes(data)
+    with pytest.raises(ConfigOptionsLoadError):
+        ConfigOptions("export", {}).load_from_file(path)
+
+
+def test_datetime_with_offset_seconds():
+    """The CLI accepts offsets with seconds, but TOML does not."""
+    date = datetime.datetime.fromisoformat("1900-01-01T12:00:00+00:19:32")
+    cfg = ConfigOptions("export", {"from_date": date})
+    loaded = ConfigOptions("export", {"from_date": None})
+    loaded.load_from_str(cfg.write_to_str())
+    assert loaded.from_date == date
+
+
 def test_load_from_file_error(tmpdir):
     cfg_file = pathlib.Path(str(tmpdir)) / "test.toml"
     cfg = ConfigOptions("test", VARS)

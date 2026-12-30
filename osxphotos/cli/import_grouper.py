@@ -10,6 +10,7 @@ from itertools import chain
 from re import match
 from typing import TypeVar
 
+from osxphotos.image_file_utils import is_raw_image
 from osxphotos.platform import is_macos
 
 if is_macos:
@@ -374,6 +375,7 @@ def sort_paths(paths: Iterable[P], path_func: Callable[[P], pathlib.Path]) -> li
       - length of the stem (shorter first)
       - non-video files before MOV and MP4 files
       - non-AAE files before AAE files
+      - non-RAW files before RAW files
       - alphabetically based on the full file name
 
     For example:
@@ -382,12 +384,13 @@ def sort_paths(paths: Iterable[P], path_func: Callable[[P], pathlib.Path]) -> li
 
     """
 
-    def path_key(sortable: P) -> tuple[str, int, bool, bool, str]:
+    def path_key(sortable: P) -> tuple[str, int, bool, bool, bool, str]:
         path = path_func(sortable)
         extension = path.suffix.lower()
         is_aae = extension == ".aae"
         is_mov = extension in (".mov", ".mp4")
+        is_raw = is_raw_image(path)
         base_name = path.stem.split("_")[0]  # Extract the base name without suffixes
-        return base_name, len(path.stem), is_aae, is_mov, str(path.name)
+        return base_name, len(path.stem), is_aae, is_mov, is_raw, str(path.name)
 
     return sorted(paths, key=path_key)
