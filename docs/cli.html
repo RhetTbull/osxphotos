@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="OSXPhotos Template System" href="template_help.html"><link rel="prev" title="OSXPhotos Tutorial" href="tutorial.html">
 
     <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
-        <title>OSXPhotos Command Line Interface (CLI) - osxphotos 0.78.3 documentation</title>
+        <title>OSXPhotos Command Line Interface (CLI) - osxphotos 0.78.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="index.html"><div class="brand">osxphotos 0.78.3 documentation</div></a>
+      <a href="index.html"><div class="brand">osxphotos 0.78.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
   
-  <span class="sidebar-brand-text">osxphotos 0.78.3 documentation</span>
+  <span class="sidebar-brand-text">osxphotos 0.78.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -538,6 +538,12 @@ See 'osxphotos help timewarp' for more information.</p>
 <dt class="sig sig-object std" id="cmdoption-osxphotos-add-locations-not-spatial">
 <span class="sig-name descname"><span class="pre">--not-spatial</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-osxphotos-add-locations-not-spatial" title="Link to this definition">¶</a></dt>
 <dd><p>Search for photos that are not Apple spatial media.</p>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-osxphotos-add-locations-rating">
+<span class="sig-name descname"><span class="pre">--rating</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;RATING&gt;</span></span><a class="headerlink" href="#cmdoption-osxphotos-add-locations-rating" title="Link to this definition">¶</a></dt>
+<dd><p>Search for photos with star rating RATING. RATING may be 0 (unrated) through 5 or an inclusive range such as '4-5'. May be repeated to search for multiple ratings, e.g. '--rating 1 --rating 5'. Star ratings require Photos on macOS 27 or later; photos in libraries from earlier versions are always unrated.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -1658,6 +1664,12 @@ to modify this behavior.</p>
 </dd></dl>
 
 <dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-osxphotos-export-rating">
+<span class="sig-name descname"><span class="pre">--rating</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;RATING&gt;</span></span><a class="headerlink" href="#cmdoption-osxphotos-export-rating" title="Link to this definition">¶</a></dt>
+<dd><p>Search for photos with star rating RATING. RATING may be 0 (unrated) through 5 or an inclusive range such as '4-5'. May be repeated to search for multiple ratings, e.g. '--rating 1 --rating 5'. Star ratings require Photos on macOS 27 or later; photos in libraries from earlier versions are always unrated.</p>
+</dd></dl>
+
+<dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-osxphotos-export-screenshot">
 <span class="sig-name descname"><span class="pre">--screenshot</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-osxphotos-export-screenshot" title="Link to this definition">¶</a></dt>
 <dd><p>Search for screenshot photos.</p>
@@ -2255,7 +2267,7 @@ to modify this behavior.</p>
 <dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-osxphotos-export-favorite-rating">
 <span class="sig-name descname"><span class="pre">--favorite-rating</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-osxphotos-export-favorite-rating" title="Link to this definition">¶</a></dt>
-<dd><p>When used with --exiftool or --sidecar, set XMP:Rating=5 for photos marked as Favorite and XMP:Rating=0 for non-Favorites. If not specified, XMP:Rating is not set.</p>
+<dd><p>When used with --exiftool or --sidecar, set XMP:Rating=5 for photos marked as Favorite; non-Favorites get their star rating (XMP:Rating=0 if unrated). If not specified, XMP:Rating is set to the photo's star rating if the photo is rated.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -2860,6 +2872,11 @@ Customize one or more media types using format:
 otherwise False.
 {favorite}                      Photo has been marked as favorite?; True/False value, use in format</p>
 <p>'{favorite?VALUE_IF_TRUE,VALUE_IF_FALSE}'</p>
+<p>{rating}                        Star rating of the photo as a number from 1 to 5; returns no value if the
+photo is unrated. Star ratings require Photos on macOS 27 or later. To test
+whether a photo is rated, use format
+'{rating?VALUE_IF_TRUE,VALUE_IF_FALSE}'; to test for a minimum rating, use</p>
+<p>format '{rating &gt;= 4?VALUE_IF_TRUE,VALUE_IF_FALSE}'</p>
 <p>{burst}                         If photo is a burst photo, returns the stem of the burst's key photo, e.g.
 'IMG_1234', otherwise returns no value.
 {created}                       Photo's creation date in ISO format, e.g. '2020-03-22'
@@ -3035,7 +3052,7 @@ name in the same folder; see also '{album_seq}'.</p>
 <p>{cr}                            A carriage return: 'r'</p>
 <p>{crlf}                          A carriage return + line feed: 'rn'</p>
 <p>{tab}                           :A tab: 't'</p>
-<p>{osxphotos_version}             The osxphotos version, e.g. '0.78.3'</p>
+<p>{osxphotos_version}             The osxphotos version, e.g. '0.78.4'</p>
 <p>{osxphotos_cmd_line}            The full command line used to run osxphotos</p>
 <p>The following substitutions may result in multiple values. Thus if specified for --directory these could
 result in multiple copies of a photo being being exported, one to each directory.  For example: --directory
@@ -4225,7 +4242,7 @@ Works best with a modern terminal like iTerm2 or Kitty.</p>
 <h3>push-exif<a class="headerlink" href="#osxphotos-push-exif" title="Link to this heading">¶</a></h3>
 <p>Write photo metadata to original files in the Photos library</p>
 <p>METADATA must be one or more of the following, separated by commas:
-all keywords location faces persons datetime title description</p>
+all keywords location faces persons datetime title description rating</p>
 <ul class="simple">
 <li><p>all: all metadata</p></li>
 <li><p>keywords: keywords/tags (e.g. IPTC:Keywords, etc.)</p></li>
@@ -4235,6 +4252,7 @@ all keywords location faces persons datetime title description</p>
 <li><p>datetime: date/time information (e.g. EXIF:DateTimeOriginal, etc.)</p></li>
 <li><p>title: title information (e.g. XMP:Title, etc.)</p></li>
 <li><p>description: description information (e.g. XMP:Description, etc.)</p></li>
+<li><p>rating: star rating (XMP:Rating); only rated photos are written unless --favorite-rating is used</p></li>
 </ul>
 <p>For example to push (write) keywords and faces information to the original files:
 'osxphotos push-exif keywords,faces'</p>
@@ -4303,7 +4321,7 @@ be automatically skipped.</p>
 <dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-osxphotos-push-exif-favorite-rating">
 <span class="sig-name descname"><span class="pre">--favorite-rating</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-osxphotos-push-exif-favorite-rating" title="Link to this definition">¶</a></dt>
-<dd><p>Set XMP:Rating=5 for photos marked as Favorite and XMP:Rating=0 for non-Favorites. If not specified, XMP:Rating is not set.</p>
+<dd><p>Set XMP:Rating=5 for photos marked as Favorite; non-Favorites get their star rating (XMP:Rating=0 if unrated). If not specified, XMP:Rating is set to the photo's star rating when METADATA includes 'rating' and the photo is rated.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -4609,6 +4627,12 @@ be automatically skipped.</p>
 <dt class="sig sig-object std" id="cmdoption-osxphotos-push-exif-not-spatial">
 <span class="sig-name descname"><span class="pre">--not-spatial</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-osxphotos-push-exif-not-spatial" title="Link to this definition">¶</a></dt>
 <dd><p>Search for photos that are not Apple spatial media.</p>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-osxphotos-push-exif-rating">
+<span class="sig-name descname"><span class="pre">--rating</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;RATING&gt;</span></span><a class="headerlink" href="#cmdoption-osxphotos-push-exif-rating" title="Link to this definition">¶</a></dt>
+<dd><p>Search for photos with star rating RATING. RATING may be 0 (unrated) through 5 or an inclusive range such as '4-5'. May be repeated to search for multiple ratings, e.g. '--rating 1 --rating 5'. Star ratings require Photos on macOS 27 or later; photos in libraries from earlier versions are always unrated.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -5195,6 +5219,12 @@ If the same query option is provided multiple times, they are treated as
 <dt class="sig sig-object std" id="cmdoption-osxphotos-query-not-spatial">
 <span class="sig-name descname"><span class="pre">--not-spatial</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-osxphotos-query-not-spatial" title="Link to this definition">¶</a></dt>
 <dd><p>Search for photos that are not Apple spatial media.</p>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-osxphotos-query-rating">
+<span class="sig-name descname"><span class="pre">--rating</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;RATING&gt;</span></span><a class="headerlink" href="#cmdoption-osxphotos-query-rating" title="Link to this definition">¶</a></dt>
+<dd><p>Search for photos with star rating RATING. RATING may be 0 (unrated) through 5 or an inclusive range such as '4-5'. May be repeated to search for multiple ratings, e.g. '--rating 1 --rating 5'. Star ratings require Photos on macOS 27 or later; photos in libraries from earlier versions are always unrated.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -5809,6 +5839,12 @@ If the same query option is provided multiple times, they are treated as
 <dt class="sig sig-object std" id="cmdoption-osxphotos-repl-not-spatial">
 <span class="sig-name descname"><span class="pre">--not-spatial</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-osxphotos-repl-not-spatial" title="Link to this definition">¶</a></dt>
 <dd><p>Search for photos that are not Apple spatial media.</p>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-osxphotos-repl-rating">
+<span class="sig-name descname"><span class="pre">--rating</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;RATING&gt;</span></span><a class="headerlink" href="#cmdoption-osxphotos-repl-rating" title="Link to this definition">¶</a></dt>
+<dd><p>Search for photos with star rating RATING. RATING may be 0 (unrated) through 5 or an inclusive range such as '4-5'. May be repeated to search for multiple ratings, e.g. '--rating 1 --rating 5'. Star ratings require Photos on macOS 27 or later; photos in libraries from earlier versions are always unrated.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -6552,6 +6588,12 @@ are merged and if one of the duplicates is marked as favorite, favorite status i
 <dt class="sig sig-object std" id="cmdoption-osxphotos-sync-not-spatial">
 <span class="sig-name descname"><span class="pre">--not-spatial</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-osxphotos-sync-not-spatial" title="Link to this definition">¶</a></dt>
 <dd><p>Search for photos that are not Apple spatial media.</p>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-osxphotos-sync-rating">
+<span class="sig-name descname"><span class="pre">--rating</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;RATING&gt;</span></span><a class="headerlink" href="#cmdoption-osxphotos-sync-rating" title="Link to this definition">¶</a></dt>
+<dd><p>Search for photos with star rating RATING. RATING may be 0 (unrated) through 5 or an inclusive range such as '4-5'. May be repeated to search for multiple ratings, e.g. '--rating 1 --rating 5'. Star ratings require Photos on macOS 27 or later; photos in libraries from earlier versions are always unrated.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -7490,7 +7532,7 @@ pattern string is a superset of the python 'strftime/strptime' format with the f
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=e342793f"></script>
+</div><script src="_static/documentation_options.js?v=28cbe9f2"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

@@ -1037,6 +1037,7 @@ See `queryoptions.py <https://github.com/RhetTbull/osxphotos/blob/master/osxphot
 * ``place``\ : list of place names to search for
 * ``portrait``\ : search for portrait photos
 * ``query_eval``\ : list of query expressions to evaluate
+* ``rating``\ : list of star ratings to search for (0 = unrated, 1-5 = stars); each value may be an int or a string such as ``"4"`` or a range such as ``"3-5"``
 * ``regex``\ : list of regular expressions to search for
 * ``screenshot``\ : search for screenshot photos
 * ``selected``\ : search for selected photos
@@ -1295,7 +1296,7 @@ Returns ``True`` if the picture has been marked as flagged otherwise ``False`` (
 :raw-html-m2r:`<a name="rating">rating</a>`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Returns star rating of photo as int from 0 to 5 (iPhoto only); for Photos, always returns 0.
+Returns star rating of photo as int from 0 to 5; 0 means the photo is unrated. Photos added star ratings in macOS 27; for libraries created by earlier versions of Photos, always returns 0. For iPhoto libraries, returns the iPhoto star rating.
 
 :raw-html-m2r:`<a name="hidden">hidden</a>`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1416,12 +1417,12 @@ Return True if photo is included in shared iCloud library, otherwise False. Phot
 :raw-html-m2r:`<a name="share-participant-info">share_participant_info</a>`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Returns list of ShareParticipant objects with information on who the photo in shared iCloud library is shared with (Photos 8+ only)
+Returns list of ShareParticipant objects with information on who the photo in shared iCloud library is shared with (Photos 8+ only). ``ShareParticipant.asdict()`` returns the participant's details as a dict; ``asdict(shallow=False)`` and ``json(shallow=False)`` include them under ``share_participant_info``.
 
 :raw-html-m2r:`<a name="share-participants">share_participants</a>`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Returns list of names of people the photo in shared iCloud library is shared with (Photos 8+ only)
+Returns list of names of people the photo in shared iCloud library is shared with (Photos 8+ only). ``asdict(shallow=False)`` and ``json(shallow=False)`` include this list under ``share_participants``.
 
 :raw-html-m2r:`<a name="uti">uti</a>`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1431,7 +1432,7 @@ Returns Uniform Type Identifier (UTI) for the current version of the image, for 
 :raw-html-m2r:`<a name="uti-original">uti_original</a>`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Returns Uniform Type Identifier (UTI) for the original unedited image, for example: 'public.jpeg' or 'com.apple.quicktime-movie'.
+Returns the Uniform Type Identifier (UTI) for the original image or movie, such as ``public.jpeg`` or ``com.apple.quicktime-movie``. Returns ``None`` when the original type cannot be determined.
 
 :raw-html-m2r:`<a name="uti-edited">uti_edited</a>`
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3064,6 +3065,8 @@ The following template field substitutions are availabe for use the templating s
      - True if template is being rendered for the edited version of a photo, otherwise False.
    * - {favorite}
      - Photo has been marked as favorite?; True/False value, use in format '{favorite?VALUE_IF_TRUE,VALUE_IF_FALSE}'
+   * - {rating}
+     - Star rating of the photo as a number from 1 to 5; returns no value if the photo is unrated. Star ratings require Photos on macOS 27 or later. To test whether a photo is rated, use format '{rating?VALUE_IF_TRUE,VALUE_IF_FALSE}'; to test for a minimum rating, use format '{rating >= 4?VALUE_IF_TRUE,VALUE_IF_FALSE}'
    * - {burst}
      - If photo is a burst photo, returns the stem of the burst's key photo, e.g. 'IMG_1234', otherwise returns no value.
    * - {created}
@@ -3237,7 +3240,7 @@ The following template field substitutions are availabe for use the templating s
    * - {tab}
      - :A tab: '\t'
    * - {osxphotos_version}
-     - The osxphotos version, e.g. '0.78.3'
+     - The osxphotos version, e.g. '0.78.4'
    * - {osxphotos_cmd_line}
      - The full command line used to run osxphotos
    * - {album}
@@ -3507,12 +3510,13 @@ You can also retrieve the dictionary that will be used to write the metadata wit
 * merge_exif_keywords (bool): if True, merged keywords found in file's exif data (requires exiftool)
 * merge_exif_persons (bool): if True, merged persons found in file's exif data (requires exiftool)
 * persons (bool): if True, include persons in exported metadata
+* rating (bool, default=True): if True, include the photo's star rating (XMP:Rating) in exported metadata; unrated photos are not written unless favorite_rating is True
 * render_options (RenderOptions): Optional osxphotos.phototemplate.RenderOptions instance to specify options for rendering templates
 * replace_keywords (bool): if True, keyword_template replaces any keywords, otherwise it's additive
 * strip (bool): if True, strip whitespace from rendered templates
 * use_albums_as_keywords (bool, default = False): if True, will include album names in keywords when exporting metadata with exiftool or sidecar
 * use_persons_as_keywords (bool, default = False): if True, will include person names in keywords when exporting metadata with exiftool or sidecar
-* favorite_rating (bool): if True, set XMP:Rating=5 for favorite images and XMP:Rating=0 for non-favorites
+* favorite_rating (bool): if True, set XMP:Rating=5 for favorite images; non-favorites get their star rating (XMP:Rating=0 if unrated)
 
 :raw-html-m2r:`<a name="sidecarwriter">SidecarWriter</a>`
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
