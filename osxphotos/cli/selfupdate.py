@@ -11,6 +11,7 @@ import sys
 import urllib.request
 from collections.abc import Iterable
 
+import certifi
 from packaging.version import parse as version_parse
 
 VERSION_INFO_URL = "https://pypi.org/pypi/{}/json"
@@ -89,11 +90,13 @@ def get_latest_version(package_name: str) -> str:
     """Get latest version of package_name from PyPI
 
     Note: This uses the standard library instead of 'requests'
-    to avoid adding a dependency to the project.
+    to avoid adding a dependency to the project. certifi, already
+    a dependency via requests, supplies the CA bundle used to verify
+    the PyPI server's certificate.
     """
     try:
         url = VERSION_INFO_URL.format(package_name)
-        ssl_context = ssl._create_unverified_context()
+        ssl_context = ssl.create_default_context(cafile=certifi.where())
         response = urllib.request.urlopen(url, context=ssl_context)
         data = json.load(response)
         return data["info"]["version"]
