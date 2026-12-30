@@ -7,7 +7,7 @@
 [![Downloads](https://static.pepy.tech/personalized-badge/osxphotos?period=month&units=international_system&left_color=black&right_color=brightgreen&left_text=downloads/month)](https://pepy.tech/project/osxphotos)
 [![subreddit](https://img.shields.io/reddit/subreddit-subscribers/osxphotos?style=social)](https://www.reddit.com/r/osxphotos/)
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-139-orange.svg?style=flat)](#contributors)
+[![All Contributors](https://img.shields.io/badge/all_contributors-141-orange.svg?style=flat)](#contributors)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 > [!WARNING]
@@ -1268,6 +1268,10 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/vinilpolepalli"><img src="https://avatars.githubusercontent.com/u/105608101?v=4&size=75" width="75px" height="75px" alt="vinilpolepalli"/><br /><sub><b>vinilpolepalli</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/commits?author=vinilpolepalli" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/MohitDesabathina"><img src="https://avatars.githubusercontent.com/u/46832658?v=4&size=75" width="75px" height="75px" alt="MohitDesabathina"/><br /><sub><b>MohitDesabathina</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/commits?author=MohitDesabathina" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/facunditas"><img src="https://avatars.githubusercontent.com/u/204267806?v=4&size=75" width="75px" height="75px" alt="Facundo"/><br /><sub><b>Facundo</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/commits?author=facunditas" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/jo-math"><img src="https://avatars.githubusercontent.com/u/121945701?v=4&size=75" width="75px" height="75px" alt="jo-math"/><br /><sub><b>jo-math</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/commits?author=jo-math" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/imssurya"><img src="https://avatars.githubusercontent.com/u/31724055?v=4&size=75" width="75px" height="75px" alt="Suryaprakash"/><br /><sub><b>Suryaprakash</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/commits?author=imssurya" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>

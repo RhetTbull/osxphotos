@@ -1316,6 +1316,24 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "jo-math",
+      "name": "jo-math",
+      "avatar_url": "https://avatars.githubusercontent.com/u/121945701?v=4",
+      "profile": "https://github.com/jo-math",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "imssurya",
+      "name": "Suryaprakash",
+      "avatar_url": "https://avatars.githubusercontent.com/u/31724055?v=4",
+      "profile": "https://github.com/imssurya",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 7,
