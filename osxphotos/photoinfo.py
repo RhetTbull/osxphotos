@@ -63,7 +63,7 @@ from .exportoptions import ExportOptions
 from .media_analysis import get_caption, get_media_analysis_results
 from .momentinfo import MomentInfo
 from .personinfo import FaceInfo, PersonInfo
-from .photoexporter import PhotoExporter
+from .photoexporter import PhotoExporter, get_original_filename_for_export
 from .phototables import PhotoTables
 from .phototemplate import PhotoTemplate, RenderOptions
 from .placeinfo import PlaceInfo4, PlaceInfo5
@@ -2022,7 +2022,7 @@ class PhotoInfo:
 
         if not filename:
             if not edited:
-                filename = self.original_filename
+                filename = get_original_filename_for_export(self)
             else:
                 original_name = pathlib.Path(self.original_filename)
                 if self.path_edited:

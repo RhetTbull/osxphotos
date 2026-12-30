@@ -61,7 +61,7 @@ from osxphotos.fileutil import (
     cfg_fileutil_retry,
 )
 from osxphotos.path_utils import is_valid_filepath, sanitize_filename, sanitize_filepath
-from osxphotos.photoexporter import PhotoExporter
+from osxphotos.photoexporter import PhotoExporter, get_original_filename_for_export
 from osxphotos.photoinfo import PhotoInfoNone
 from osxphotos.photoinfo_dict import photoinfo_from_dict
 from osxphotos.photokit_utils import wait_for_photokit_authorization
@@ -3092,7 +3092,7 @@ def get_filenames_from_template(
         click.BadOptionUsage if template is invalid
     """
     if filename_template:
-        photo_ext = pathlib.Path(photo.original_filename).suffix
+        photo_ext = pathlib.Path(get_original_filename_for_export(photo)).suffix
         try:
             options = RenderOptions(
                 path_sep="_",
@@ -3114,7 +3114,7 @@ def get_filenames_from_template(
         filenames = [f"{file_}{photo_ext}" for file_ in filenames]
     else:
         filenames = (
-            [photo.original_filename]
+            [get_original_filename_for_export(photo)]
             if (original_name and (photo.original_filename is not None))
             else [photo.filename]
         )
