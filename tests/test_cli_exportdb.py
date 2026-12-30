@@ -10,7 +10,7 @@ from click.testing import CliRunner
 from osxphotos._constants import OSXPHOTOS_EXPORT_DB
 from osxphotos.cli.export import export
 from osxphotos.cli.exportdb import exportdb
-from osxphotos.export_db import OSXPHOTOS_EXPORTDB_VERSION
+from osxphotos.export_db import OSXPHOTOS_EXPORTDB_VERSION, ExportDB
 
 from .conftest import repo_path
 from .test_cli import CLI_PHOTOS_DB
@@ -304,3 +304,34 @@ def test_exportdb_missing(isolated_fs):
     result = runner.invoke(exportdb, [cwd, "--missing", "--library", library])
     assert result.exit_code == 0
     assert "A1DD1F98-2ECD-431F-9AC9-5AFEFE2D3A5C" in result.output  # Pumpkins4.jpg
+
+
+def test_exportdb_delete_file_multiple(isolated_fs):
+    """Test exportdb --delete-file with more than one file"""
+
+    runner = CliRunner()
+
+    db = ExportDB(OSXPHOTOS_EXPORT_DB, ".")
+    filenames = ["a.jpg", "b.jpg", "c.jpg"]
+    for i, filename in enumerate(filenames):
+        db.create_file_record(filename, f"UUID-{i}")
+    db.close()
+
+    result = runner.invoke(
+        exportdb,
+        [
+            ".",
+            "--delete-file",
+            "a.jpg",
+            "--delete-file",
+            "b.jpg",
+        ],
+    )
+    assert result.exit_code == 0
+    assert "a.jpg" in result.output
+    assert "b.jpg" in result.output
+
+    conn = sqlite3.connect(OSXPHOTOS_EXPORT_DB)
+    remaining = [row[0] for row in conn.execute("SELECT filepath FROM export_data;")]
+    conn.close()
+    assert remaining == ["c.jpg"]
