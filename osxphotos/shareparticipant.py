@@ -77,7 +77,10 @@ class ShareParticipant:
     def asdict(self):
         """Return share participant as a dict"""
         dict_data = dataclasses.asdict(self)
+        # name_components holds the decoded form of the raw NSKeyedArchiver data
+        del dict_data["_name_components"]
         dict_data["name_components"] = self.name_components.asdict()
+        return dict_data
 
 
 # @dataclasses.dataclass
