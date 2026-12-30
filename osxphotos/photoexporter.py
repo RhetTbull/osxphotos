@@ -29,7 +29,7 @@ from .rich_utils import add_rich_markup_tag
 from .sidecars import SidecarWriter, exiftool_json_sidecar
 from .touch_files import touch_files
 from .unicode import normalize_fs_path
-from .uti import get_preferred_uti_extension
+from .uti import get_preferred_uti_extension, get_uti_for_extension
 from .utils import (
     extract_increment_count_from_filename,
     increment_filename,
@@ -53,6 +53,7 @@ if is_macos:
 __all__ = [
     "ExportError",
     "PhotoExporter",
+    "get_original_filename_for_export",
     "rename_jpeg_files",
 ]
 
@@ -69,6 +70,25 @@ APPLESCRIPT_ERROR_THRESHOLD = 10
 _consecutive_export_errors = 0
 
 logger = logging.getLogger("osxphotos")
+
+
+def get_original_filename_for_export(photo: PhotoInfo) -> str:
+    """Return the filename to use when exporting the original version of a photo.
+
+    This is the photo's original filename, except for photos in shared albums.
+    iCloud converts those (for example, HEIC or RAW to JPEG) but keeps the name they
+    were uploaded with, so the extension is changed if it doesn't match the file type.
+    """
+    filename = photo.original_filename
+    if not photo.shared or not photo.uti:
+        return filename
+
+    # don't use pathlib, the original filename may contain "/"
+    stem, original_ext = os.path.splitext(filename)
+    if get_uti_for_extension(original_ext) == photo.uti:
+        return filename
+    ext = get_preferred_uti_extension(photo.uti)
+    return f"{stem}.{ext}" if ext else filename
 
 
 # return values for _should_update_photo
@@ -337,7 +357,7 @@ class PhotoExporter:
                 self.photo.original_filename
             )
         else:
-            filename = filename or self.photo.original_filename
+            filename = filename or get_original_filename_for_export(self.photo)
         dest = pathlib.Path(dest) / filename
 
         # Is there something to convert with convert_to_jpeg?
