@@ -74,3 +74,27 @@ def test_applescript_export_skips_aae_sidecar(
 
     assert sorted(pathlib.Path(p).name for p in exported) == sorted(expected)
     assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == expected
+
+
+def test_applescript_export_video_with_aae_sidecar(monkeypatch, tmp_path):
+    """An edited video exported with an .aae sidecar is not mistaken for a Live Photo video"""
+    files = {"IMG_1234.mov": VIDEO, "IMG_O1234.aae": SIDECAR}
+    monkeypatch.setattr(
+        photoexporter_module.photoscript, "Photo", fake_photoscript_photo(files)
+    )
+    exporter = PhotoExporter(SimpleNamespace(_verbose=lambda *args, **kwargs: None))
+
+    exported = exporter._export_photo_uuid_applescript(
+        "UUID",
+        tmp_path,
+        filestem="IMG_1234",
+        original=True,
+        edited=False,
+        live_photo=False,
+        timeout=10,
+    )
+
+    assert [pathlib.Path(p).name for p in exported] == ["IMG_1234.mov"]
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == {
+        "IMG_1234.mov": VIDEO
+    }
