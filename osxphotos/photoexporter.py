@@ -1669,6 +1669,11 @@ class PhotoExporter:
         # may be more than one file exported (e.g. if Live Photo, Photos exports both .jpeg and .mov)
         # TemporaryDirectory will cleanup on return
         filename_stem = pathlib.Path(filename).stem
+        # Photos may also export the adjustments sidecar of an edited photo
+        # (e.g. IMG_O1234.aae); it is not the image, see #2358
+        # (.aae files are exported from the library if requested, see _export_aae)
+        # remove it before the loop so it isn't counted as an exported image or video
+        exported_files = [f for f in exported_files if not f.lower().endswith(".aae")]
         exported_paths = []
         for fname in exported_files:
             path = pathlib.Path(tmpdir.name) / fname
