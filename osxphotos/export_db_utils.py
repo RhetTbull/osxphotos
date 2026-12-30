@@ -12,7 +12,6 @@ from collections.abc import Callable
 from typing import Any
 
 import tenacity
-import toml
 from rich import print
 
 from osxphotos.photoinfo import PhotoInfo
@@ -20,7 +19,7 @@ from osxphotos.photoinfo_dict import PhotoInfoFromDict, photoinfo_from_dict
 
 from ._constants import OSXPHOTOS_EXPORT_DB, SQLITE_CHECK_SAME_THREAD
 from ._version import __version__
-from .configoptions import ConfigOptions
+from .configoptions import ConfigOptions, load_toml_config
 from .export_db import ExportDB
 from .fileutil import FileUtil, FileUtilMacOS
 from .photo_signature import photo_signature
@@ -272,7 +271,7 @@ def export_db_touch_files(
     if row := c.execute(
         "SELECT config FROM config ORDER BY id DESC LIMIT 1;"
     ).fetchone():
-        config = toml.loads(row[0])
+        config = load_toml_config(row[0])
         try:
             photos_db_path = config["export"].get("db", None)
         except KeyError:

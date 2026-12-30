@@ -1,15 +1,23 @@
 """ConfigOptions class to load/save config settings for osxphotos CLI"""
 
 import datetime
+import sys
+from typing import Any, BinaryIO
 
 import bitmath
 import toml
+
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
 
 __all__ = [
     "ConfigOptions",
     "ConfigOptionsException",
     "ConfigOptionsInvalidError",
     "ConfigOptionsLoadError",
+    "load_toml_config",
 ]
 
 
@@ -27,6 +35,17 @@ class ConfigOptionsInvalidError(ConfigOptionsException):
 
 class ConfigOptionsLoadError(ConfigOptionsException):
     pass
+
+
+def load_toml_config(source: BinaryIO | str) -> dict[str, Any]:
+    """Read a config file or the TOML string saved in an export database."""
+    # toml can write mixed arrays such as --sidecar-template but can't read them.
+    try:
+        if isinstance(source, str):
+            return tomllib.loads(source)
+        return tomllib.load(source)
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        raise ConfigOptionsLoadError(str(e)) from e
 
 
 class ConfigOptions:
@@ -138,7 +157,7 @@ class ConfigOptions:
             filename: full path to TOML file to write; filename will be overwritten if it exists
         """
         # todo: add overwrite and option to merge contents already in TOML file (under different [section] with new content)
-        with open(filename, "w") as fd:
+        with open(filename, "w", encoding="utf-8") as fd:
             toml.dump(self._get_toml_dict(), fd)
 
     def write_to_str(self) -> str:
@@ -155,7 +174,8 @@ class ConfigOptions:
         Raises:
             ConfigOptionsLoadError if there are any errors during the parsing of the TOML file
         """
-        loaded = toml.load(filename)
+        with open(filename, "rb") as fd:
+            loaded = load_toml_config(fd)
         return self._load_from_toml_dict(loaded, override)
 
     def load_from_str(self, str, override=False):
@@ -168,11 +188,11 @@ class ConfigOptions:
         Raises:
             ConfigOptionsLoadError if there are any errors during the parsing of the TOML str
         """
-        loaded = toml.loads(str)
+        loaded = load_toml_config(str)
         return self._load_from_toml_dict(loaded, override)
 
     def _load_from_toml_dict(self, loaded, override):
-        """Load options from a TOML dict (as returned by toml.load or toml.loads)"""
+        """Load options from a parsed TOML dictionary."""
         name = self._name
         if name not in loaded:
             raise ConfigOptionsLoadError(f"[{name}] section missing from config file")
@@ -208,6 +228,11 @@ class ConfigOptions:
 
             if isinstance(val, bitmath.Bitmath):
                 val = int(val.to_Byte())
+
+            # TOML only supports whole-minute offsets. Preserve the instant.
+            if isinstance(val, datetime.datetime) and (offset := val.utcoffset()):
+                if offset % datetime.timedelta(minutes=1):
+                    val = val.astimezone(datetime.timezone.utc)
 
             if val in [False, ()]:
                 val = None
