@@ -18,7 +18,7 @@ jobs:
 
       # Keep the ruff version in sync with the pin in the dev extra in pyproject.toml
       - name: Lint with ruff
-        run: uvx ruff@0.16.8 check --output-format=github
+        run: uvx ruff@0.17.8 check --output-format=github
 
       - name: Check formatting with ruff
-        run: uvx ruff@0.16.8 format --check --diff
+        run: uvx ruff@0.17.8 format --check --diff
