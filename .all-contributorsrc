@@ -1280,6 +1280,15 @@
       "contributions": [
         "bug"
       ]
+    },
+    {
+      "login": "enieuwy",
+      "name": "Ellis Nieuwpoort",
+      "avatar_url": "https://avatars.githubusercontent.com/u/121954036?v=4",
+      "profile": "https://github.com/enieuwy",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 7,
