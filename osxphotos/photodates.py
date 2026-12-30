@@ -129,13 +129,7 @@ def update_photo_date_time(
     except ValueError:
         # Fall back to creating timezone from offset
         try:
-            photo_tz_name = str(
-                Timezone(
-                    datetime.timezone(
-                        datetime.timedelta(seconds=tz_offset_sec)
-                    ).tzname()
-                )
-            )
+            photo_tz_name = timezone_for_delta_seconds(tz_offset_sec, photo_date)
         except ValueError as e:
             logger.warning(
                 f"Failed to create timezone from offset: {e}, defaulting to UTC"
@@ -189,11 +183,12 @@ def update_photo_date_time(
     if new_photo_date != photo_date:
         photo.date = new_photo_date
         # date change may have pushed photo into new timezone (due to daylight saving time)
-        # update timezone if necessary
-        tzupdater = PhotoTimeZoneUpdater(
-            timezone=Timezone(tz_name), library_path=library_path, verbose=verbose
-        )
-        tzupdater.update_photo(photo)
+        # update timezone if necessary; a photo with no timezone name has no DST rules to apply
+        if tz_name:
+            tzupdater = PhotoTimeZoneUpdater(
+                timezone=Timezone(tz_name), library_path=library_path, verbose=verbose
+            )
+            tzupdater.update_photo(photo)
         # convert to photo's timezone for display
         # if this isn't done then the time will be displayed in local time which may be confusing
         try:

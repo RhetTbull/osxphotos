@@ -419,6 +419,13 @@ class TestTimezoneUtilities:
         with pytest.raises(ValueError, match="does not appear to be a valid timezone"):
             get_valid_timezone("Invalid/Timezone", dt)
 
+    @pytest.mark.parametrize("tz_name", [None, ""])
+    def test_get_valid_timezone_missing_name_raises_error(self, tz_name):
+        """Test that a missing timezone name raises ValueError, #1817"""
+        dt = datetime.datetime(2023, 7, 15, 12, 0, 0)
+        with pytest.raises(ValueError, match="does not appear to be a valid timezone"):
+            get_valid_timezone(tz_name, dt)
+
 
 class TestDSTEdgeCases:
     """Test edge cases around DST transitions"""
