@@ -12,7 +12,7 @@ import sqlite3
 import sys
 from abc import ABC, abstractmethod
 from contextlib import suppress
-from typing import Any
+from typing import Any, TextIO
 
 from osxphotos._constants import SQLITE_CHECK_SAME_THREAD
 from osxphotos.export_db import OSXPHOTOS_ABOUT_STRING
@@ -71,6 +71,34 @@ class ReportWriterNoOp(ABC):
 
     def close(self):
         """Close the output file"""
+
+
+def _open_json_report(
+    output_file: str | bytes | os.PathLike, append: bool, indent: int
+) -> tuple[TextIO, bool]:
+    """Open a JSON report file and start the list of records
+
+    Args:
+        output_file: path to the report file
+        append: keep the records already in the file
+        indent: JSON indent level
+
+    Returns:
+        tuple of (open file handle, True if the list already contains records)
+
+    The separator before a record is written along with that record so the file
+    stays valid JSON if no new records are added.
+    """
+    existing_data = []
+    if append and os.path.exists(output_file) and os.path.getsize(output_file):
+        with open(output_file, "r") as fh:
+            existing_data = json.load(fh)
+    output_fh = open(output_file, "w")
+    output_fh.write("[")
+    output_fh.write(
+        ",\n".join(json.dumps(data, indent=indent) for data in existing_data)
+    )
+    return output_fh, bool(existing_data)
 
 
 # Classes for writing ExportResults to report file
@@ -146,18 +174,9 @@ class ExportReportWriterJSON(ReportWriterABC):
         self.append = append
         self.indent = 4
 
-        self._first_record_written = False
-        if append and os.path.exists(self.output_file):
-            with open(self.output_file, "r") as fh:
-                existing_data = json.load(fh)
-            self._output_fh = open(self.output_file, "w")
-            self._output_fh.write("[")
-            for data in existing_data:
-                self._output_fh.write(json.dumps(data, indent=self.indent))
-                self._output_fh.write(",\n")
-        else:
-            self._output_fh = open(self.output_file, "w")
-            self._output_fh.write("[")
+        self._output_fh, self._first_record_written = _open_json_report(
+            self.output_file, append, self.indent
+        )
 
     def write(self, export_results: ExportResults):
         """Write results to the output file"""
@@ -593,18 +612,9 @@ class SyncReportWriterJSON(ReportWriterABC):
         self.append = append
         self.indent = 4
 
-        self._first_record_written = False
-        if append and os.path.exists(self.output_file):
-            with open(self.output_file, "r") as fh:
-                existing_data = json.load(fh)
-            self._output_fh = open(self.output_file, "w")
-            self._output_fh.write("[")
-            for data in existing_data:
-                self._output_fh.write(json.dumps(data, indent=self.indent))
-                self._output_fh.write(",\n")
-        else:
-            self._output_fh = open(self.output_file, "w")
-            self._output_fh.write("[")
+        self._output_fh, self._first_record_written = _open_json_report(
+            self.output_file, append, self.indent
+        )
 
     def write(self, results: SyncResults):
         """Write results to the output file"""
@@ -896,18 +906,9 @@ class PushExifReportWriterJSON(ReportWriterABC):
         self.append = append
         self.indent = 4
 
-        self._first_record_written = False
-        if append and os.path.exists(self.output_file):
-            with open(self.output_file, "r") as fh:
-                existing_data = json.load(fh)
-            self._output_fh = open(self.output_file, "w")
-            self._output_fh.write("[")
-            for data in existing_data:
-                self._output_fh.write(json.dumps(data, indent=self.indent))
-                self._output_fh.write(",\n")
-        else:
-            self._output_fh = open(self.output_file, "w")
-            self._output_fh.write("[")
+        self._output_fh, self._first_record_written = _open_json_report(
+            self.output_file, append, self.indent
+        )
 
     def write(self, uuid: str, original_filename: str, push_results: PushResults):
         """Write results to the output file"""
