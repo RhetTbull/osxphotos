@@ -683,6 +683,7 @@ def timewarp_cli(
                 )
         for photo in photos:
             set_crash_data("photo", f"{photo.uuid} {photo.filename}")
+            warn_if_missing(photo, photocomp.db, "cannot read its EXIF data")
             diff_results = photocomp.timewarp_compare_exif(photo, plain)
 
             if not plain:
@@ -740,7 +741,11 @@ def timewarp_cli(
                 reset_photo_date_time_(photo)
             if parse_date:
                 set_photo_date_from_filename_(photo, photo.filename, parse_date)
-            if pull_exif:
+            # checked once so that --pull-exif --push-exif warns only once per photo
+            can_update_exif = (pull_exif or push_exif) and not warn_if_missing(
+                photo, exif_updater.db, "skipping EXIF update"
+            )
+            if pull_exif and can_update_exif:
                 exif_updater.update_photos_from_exif(
                     photo, use_file_modify_date=use_file_time
                 )
@@ -769,7 +774,7 @@ def timewarp_cli(
                 verbose(f"Calling function [bold]{function[1]}")
                 photo_path = exif_updater.get_photo_path(photo)
                 update_photo_from_function_(photo=photo, path=photo_path)
-            if push_exif:
+            if push_exif and can_update_exif:
                 # this should be the last step in the if chain to ensure all Photos data is updated
                 # before exiftool is run
                 exif_warn, exif_error = exif_updater.update_exif_from_photos(photo)
@@ -782,6 +787,29 @@ def timewarp_cli(
 
     echo("Done.")
     return 0
+
+
+def warn_if_missing(photo: Photo, photosdb: PhotosDB, consequence: str) -> bool:
+    """Warn the user if the original file of a photo is missing from disk
+
+    Args:
+        photo: photoscript.Photo object to check
+        photosdb: PhotosDB that contains the photo
+        consequence: what the missing file means for the photo, added to the warning
+
+    Returns: True if the file is missing, otherwise False
+
+    Note: the file is missing if, for example, "Optimize Mac Storage" is on and the
+        original has not been downloaded from iCloud.
+    """
+    photo_ = photosdb.get_photo(photo.uuid)
+    if photo_ is None or photo_.path:
+        return False
+    echo_error(
+        f"[warning]Warning: original file is missing from disk for [filename]{photo.filename}[/filename] "
+        f"([uuid]{photo.uuid}[/uuid]), {consequence}[/]"
+    )
+    return True
 
 
 def unique_photos(photos: list[Photo]) -> list[Photo]:
