@@ -4598,6 +4598,81 @@ def test_export_directory_template_3(isolated_fs):
     assert "Invalid value" in result.output
 
 
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--export-by-date"],
+        ["--directory", "{created.year}/{created.mm}"],
+        ["--export-by-date", "--dry-run"],
+    ],
+)
+def test_export_missing_no_empty_directories(isolated_fs, options):
+    """Test export of a missing photo doesn't leave empty directories behind"""
+
+    runner = CliRunner()
+    result = runner.invoke(
+        export,
+        [
+            "--library",
+            PHOTOS_DB_15_7,
+            ".",
+            "--uuid",
+            "A1DD1F98-2ECD-431F-9AC9-5AFEFE2D3A5C",
+            *options,
+        ],
+    )
+    assert result.exit_code == 0
+    assert "missing: 1" in result.output
+    assert not [p for p in pathlib.Path(".").iterdir() if p.is_dir()]
+
+
+def test_export_missing_keeps_existing_and_sidecar_directories(isolated_fs):
+    """Test export of a missing photo keeps existing directories and sidecars"""
+
+    pathlib.Path("2018").mkdir()
+    runner = CliRunner()
+    args = [
+        "--library",
+        PHOTOS_DB_15_7,
+        ".",
+        "--uuid",
+        "A1DD1F98-2ECD-431F-9AC9-5AFEFE2D3A5C",
+        "--export-by-date",
+    ]
+
+    result = runner.invoke(export, args)
+    assert result.exit_code == 0
+    assert os.path.isdir("2018")
+    assert not os.listdir("2018")
+
+    result = runner.invoke(export, [*args, "--update", "--sidecar", "xmp"])
+    assert result.exit_code == 0
+    assert os.listdir("2018/09/28") == ["Pumpkins4.jpg.xmp"]
+
+
+def test_export_missing_post_command(isolated_fs):
+    """Test --post-command for a missing photo runs in the photo's directory"""
+
+    runner = CliRunner()
+    result = runner.invoke(
+        export,
+        [
+            "--library",
+            PHOTOS_DB_15_7,
+            ".",
+            "--uuid",
+            "A1DD1F98-2ECD-431F-9AC9-5AFEFE2D3A5C",
+            "--export-by-date",
+            "--post-command",
+            "missing",
+            "echo {filepath.name} >> {export_dir}/missing.txt",
+        ],
+    )
+    assert result.exit_code == 0
+    assert pathlib.Path("missing.txt").read_text().strip() == "Pumpkins4.jpg"
+    assert not os.path.exists("2018")
+
+
 def test_export_directory_template_album_1(isolated_fs):
     # test export using directory template with multiple albums
 

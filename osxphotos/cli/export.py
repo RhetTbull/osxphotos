@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import atexit
+import contextlib
 import datetime
 import inspect
 import json
@@ -2042,6 +2043,8 @@ def export_cli(
         }
         kwargs["export_dir"] = dest
         kwargs["export_preview"] = preview
+        created_dirs: set[str] = set()
+        kwargs["created_dirs"] = created_dirs
         try:
             with rich_progress(
                 console=get_verbose_console(), mock=no_progress
@@ -2252,6 +2255,9 @@ def export_cli(
                 export_db_callback = None
             raise
 
+        # done after all photos as post commands may run in these directories
+        remove_empty_directories(created_dirs)
+
         photo_str_total = pluralize(len(photos), "photo", "photos")
         if update or force_update:
             summary = f"Processed: [num]{len(photos)}[/] {photo_str_total}, exported: [num]{len(results.new)}[/], updated: [num]{len(results.updated)}[/], skipped: [num]{len(results.skipped)}[/], updated EXIF data: [num]{len(results.exif_updated)}[/], "
@@ -2436,6 +2442,7 @@ def export_photo(
     fix_orientation=False,
     stat_cache=None,
     same_filesystem=None,
+    created_dirs=None,
 ) -> ExportResults:
     """Helper function for export that does the actual export
 
@@ -2490,6 +2497,7 @@ def export_photo(
         fix_orientation: bool; if True, auto-rotate images based on EXIF orientation
         stat_cache: DirectoryStatCache to use
         same_filesystem: bool, True if source and destination are on same file system, otherwise False
+        created_dirs: set to which any directories created for this photo are added
 
     Returns:
         list of path(s) of exported photo or None if photo was missing
@@ -2577,6 +2585,7 @@ def export_photo(
         strip=strip,
         edited=False,
         export_db=export_db,
+        created_dirs=created_dirs,
     )
     for dest_path in dest_paths:
         filenames = get_filenames_from_template(
@@ -2715,6 +2724,7 @@ def export_photo(
             strip=strip,
             edited=True,
             export_db=export_db,
+            created_dirs=created_dirs,
         )
         for dest_path in dest_paths:
             # if export-edited, also export the edited version
@@ -3135,6 +3145,7 @@ def get_dirnames_from_template(
     strip=False,
     edited=False,
     export_db=None,
+    created_dirs=None,
 ):
     """get list of directories to export a photo into, creates directories if they don't exist
 
@@ -3146,6 +3157,7 @@ def get_dirnames_from_template(
         dry_run: bool; if True, runs in dry-run mode and does not create output directories
         strip: if True, strips leading/trailing white space from resulting template
         edited: if True, sets {edited_version} field to True, otherwise it gets set to False; set if you want template evaluated for edited version
+        created_dirs: set to which the directories created by this call, including parents, are added
 
     Returns:
         list of export directories
@@ -3160,7 +3172,7 @@ def get_dirnames_from_template(
             dest, date_created.year, date_created.mm, date_created.dd
         )
         if not (dry_run or os.path.isdir(dest_path)):
-            FileUtilShUtil.makedirs(dest_path, exist_ok=True)
+            _make_export_directory(dest_path, created_dirs)
         dest_paths = [dest_path]
     elif directory:
         # got a directory template, render it and check results are valid
@@ -3186,11 +3198,29 @@ def get_dirnames_from_template(
             if not is_valid_filepath(dest_path):
                 raise ValueError(f"Invalid file path: '{dest_path}'")
             if not dry_run and not os.path.isdir(dest_path):
-                FileUtilShUtil.makedirs(dest_path, exist_ok=True)
+                _make_export_directory(dest_path, created_dirs)
             dest_paths.append(dest_path)
     else:
         dest_paths = [dest]
     return dest_paths
+
+
+def _make_export_directory(path: str, created_dirs: set[str] | None):
+    """create directory path, adding it and any new parents to created_dirs"""
+    if created_dirs is not None:
+        parent = path
+        while not os.path.isdir(parent):
+            created_dirs.add(parent)
+            parent = os.path.dirname(parent)
+    FileUtilShUtil.makedirs(path, exist_ok=True)
+
+
+def remove_empty_directories(directories: set[str]):
+    """remove any of directories that are empty"""
+    # longest first so subdirectories are removed before their parents
+    for directory in sorted(directories, key=len, reverse=True):
+        with contextlib.suppress(OSError):
+            os.rmdir(directory)
 
 
 def find_first_file_in_branch(pathname, filename):
