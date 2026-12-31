@@ -693,7 +693,7 @@ STAT_CACHE_TTL_SECONDS = int(
     "you can specify '**/*.txt'. "
     "If present, the .osxphotos_keep file will be read after the export is completed and any rules found in the file "
     "will be added to the list of rules to keep. "
-    "Files whose name starts with '.' (dot-files) will not be deleted. "
+    "Files whose name starts with '.' (dot-files) will not be deleted (except a .DS_Store in a directory that is otherwise empty). "
     "See also --keep.",
 )
 @click.option(
