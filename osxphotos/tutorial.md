@@ -170,6 +170,12 @@ In addition to `--retry`, the `--exportdb` and `--ramdb` may improve performance
 
 Another alternative to using `--exportdb` is to use `--ramdb`.  This option instructs osxphotos to use a RAM database instead of a file on disk.  The RAM database is much faster than the file on disk and doesn't require osxphotos to access the network drive to query or write to the database.  When osxphotos completes the export it will write the RAM database to the export location. This can offer a significant performance boost but you will lose state information if osxphotos crashes or is interrupted during export.
 
+**Warning**: If you are exporting to a NAS or other network volume, use `--exportdb` to keep the export database on your Mac. The export database is a SQLite database, which [may be slow or become corrupted when used over a network](https://www.sqlite.org/useovernet.html). If osxphotos detects that the export database is on a network volume, it will use `--ramdb` automatically, but it must still read the database from the network volume when the export starts and write it back when the export finishes, and either of these steps may fail. Choose a location on your Mac's internal disk that is not synced by iCloud Drive, Dropbox, or a similar service. For example:
+
+`osxphotos export /Volumes/NAS/Photos --update --exportdb ~/osxphotos_export.db`
+
+If you have already exported photos to the NAS, first copy `.osxphotos_export.db` from the export folder to the path you will use with `--exportdb`. Otherwise, osxphotos will not know which photos were already exported and `--update` will export them again, creating duplicate files.
+
 ## Exporting metadata with exported photos
 
 Photos tracks a tremendous amount of metadata associated with photos in the library such as keywords, faces and persons, reverse geolocation data, and image classification labels.  Photos' native export capability does not preserve most of this metadata.  osxphotos can, however, access and preserve almost all the metadata associated with photos.  Using the free [`exiftool`](https://exiftool.org/) app, osxphotos can write metadata to exported photos.  Follow the instructions on the exiftool website to install exiftool then you can use the `--exiftool` option to write metadata to exported photos:
