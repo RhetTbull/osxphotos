@@ -211,6 +211,18 @@ class FaceInfo:
             return x, y, self.body_height, self.body_width
         return x, y, self.body_width, self.body_height
 
+    def _detected_in_other_frame(self) -> bool:
+        """True if the face was detected on an image of a different shape than the photo
+
+        Photos re-detects faces some time after a crop or rotate. Until it does, the
+        detection is in the old frame and would land on the wrong part of the photo.
+        A scaled analysis image of the same shape is fine.
+        """
+        if not self.source_width or not self.source_height:
+            return False
+        aspect = self.photo.width / self.photo.height
+        return abs(self.source_width / self.source_height - aspect) > 0.01 * aspect
+
     @property
     def center(self):
         """Coordinates, in PIL format, for center of face
@@ -273,6 +285,10 @@ class FaceInfo:
         if self.photo.width == 0 or self.photo.height == 0:
             return MWG_RS_Area(0, 0, 0, 0)
 
+        # the face is in the frame of an earlier crop or rotate (#2303)
+        if self._detected_in_other_frame():
+            return MWG_RS_Area(0, 0, 0, 0)
+
         if body := self._body_region():
             x, y, w, h = body
             return MWG_RS_Area(x, y, h, w)
@@ -306,6 +322,10 @@ class FaceInfo:
         # there are some rare cases where width or height is zero (#1810)
         # in this case return a zero rectangle which doesn't make sense but neither does a zero width or height
         if self.photo.width == 0 or self.photo.height == 0:
+            return MPRI_Reg_Rect(0, 0, 0, 0)
+
+        # the face is in the frame of an earlier crop or rotate (#2303)
+        if self._detected_in_other_frame():
             return MPRI_Reg_Rect(0, 0, 0, 0)
 
         if body := self._body_region():
