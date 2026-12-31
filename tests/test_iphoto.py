@@ -7,8 +7,11 @@ import json
 import logging
 import os
 import pathlib
+import shutil
+import sqlite3
 from typing import Any
 
+import bitmath
 import pytest
 from click.testing import CliRunner
 
@@ -251,6 +254,32 @@ def test_iphoto_info(iphotodb: iPhotoDB, photo_dict: dict[str, Any]):
     assert compare_dicts(
         json.loads(photo.json(shallow=False)), photo_dict, ignore_keys=ignore_keys
     )
+
+
+@pytest.mark.parametrize(
+    "size_option",
+    [{"min_size": bitmath.Byte(1)}, {"max_size": bitmath.GB(1)}],
+    ids=["min_size", "max_size"],
+)
+def test_iphotodb_query_size_unknown(tmp_path, size_option: dict[str, Any]):
+    """Test that a photo with no original file size does not match a size query"""
+    library = tmp_path / "Test.photolibrary"
+    shutil.copytree(IPHOTO_LIBRARY, library)
+    conn = sqlite3.connect(library / "Database" / "apdb" / "Library.apdb")
+    with conn:
+        conn.execute(
+            "UPDATE RKMaster SET originalFileSize = NULL WHERE fileName = 'wedding.jpg'"
+        )
+    conn.close()
+
+    iphotodb = iPhotoDB(dbfile=str(library))
+    expected = {
+        p.uuid for p in iphotodb.photos() if p.original_filename != "wedding.jpg"
+    }
+    assert len(expected) == len(iphotodb) - 1
+
+    photos = iphotodb.query(QueryOptions(**size_option))
+    assert {p.uuid for p in photos} == expected
 
 
 @pytest.mark.skipif(exiftool is None, reason="exiftool not installed")

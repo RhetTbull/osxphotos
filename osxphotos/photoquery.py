@@ -796,12 +796,18 @@ def photo_query(
 
     if options.min_size:
         photos = [
-            p for p in photos if bitmath.Byte(p.original_filesize) >= options.min_size
+            p
+            for p in photos
+            if p.original_filesize is not None
+            and bitmath.Byte(p.original_filesize) >= options.min_size
         ]
 
     if options.max_size:
         photos = [
-            p for p in photos if bitmath.Byte(p.original_filesize) <= options.max_size
+            p
+            for p in photos
+            if p.original_filesize is not None
+            and bitmath.Byte(p.original_filesize) <= options.max_size
         ]
 
     if options.regex:
