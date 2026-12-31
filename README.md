@@ -7,7 +7,7 @@
 [![Downloads](https://static.pepy.tech/personalized-badge/osxphotos?period=month&units=international_system&left_color=black&right_color=brightgreen&left_text=downloads/month)](https://pepy.tech/project/osxphotos)
 [![subreddit](https://img.shields.io/reddit/subreddit-subscribers/osxphotos?style=social)](https://www.reddit.com/r/osxphotos/)
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-141-orange.svg?style=flat)](#contributors)
+[![All Contributors](https://img.shields.io/badge/all_contributors-142-orange.svg?style=flat)](#contributors)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
 > [!WARNING]
@@ -1273,6 +1273,7 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/imssurya"><img src="https://avatars.githubusercontent.com/u/31724055?v=4&size=75" width="75px" height="75px" alt="Suryaprakash"/><br /><sub><b>Suryaprakash</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/commits?author=imssurya" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://ibnujabir.tech"><img src="https://avatars.githubusercontent.com/u/133161679?v=4&size=75" width="75px" height="75px" alt="Kedir Jabir"/><br /><sub><b>Kedir Jabir</b></sub></a><br /><a href="https://github.com/RhetTbull/osxphotos/commits?author=IbnuJabir" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
