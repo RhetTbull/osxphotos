@@ -10553,6 +10553,25 @@ def test_export_limit(isolated_fs):
     assert "limit: 0/20 exported" in result.output
 
 
+@pytest.mark.parametrize(
+    "cleanup_args", [["--cleanup"], ["--cleanup-command", "rm {filepath|shell_quote}"]]
+)
+def test_export_limit_cleanup(isolated_fs, cleanup_args):
+    """test --limit cannot be used with --cleanup or --cleanup-command (#1505)"""
+
+    runner = CliRunner()
+    args = [".", "--db", PHOTOS_DB_15_7, "--added-before", "2022-05-07"]
+
+    result = runner.invoke(export, args)
+    assert result.exit_code == 0
+    files = sorted(glob.glob("**/*", recursive=True))
+
+    result = runner.invoke(export, [*args, "--update", "--limit", "1", *cleanup_args])
+    assert result.exit_code != 0
+    assert "Incompatible export options" in result.output
+    assert sorted(glob.glob("**/*", recursive=True)) == files
+
+
 def test_export_no_keyword(isolated_fs):
     """test export --no-keyword"""
 
