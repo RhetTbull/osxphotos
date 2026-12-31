@@ -199,7 +199,8 @@ STAT_CACHE_TTL_SECONDS = int(
 @click.option(
     "--limit",
     metavar="LIMIT",
-    help="Export at most LIMIT photos. Useful for testing. May be used with --update to export incrementally.",
+    help="Export at most LIMIT photos. Useful for testing. May be used with --update to export incrementally. "
+    "Cannot be used with --cleanup or --cleanup-command.",
     type=int,
 )
 @click.option(
@@ -1665,6 +1666,8 @@ def export_cli(
         ("no_exportdb", "force_update"),
         ("dry_run", "pre_load"),
         ("skip_raw", "skip_raw_jpeg"),
+        ("limit", "cleanup"),
+        ("limit", "cleanup_command"),
     ]
     dependent_options = [
         ("append", ("report")),
