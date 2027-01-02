@@ -17,6 +17,7 @@ import subprocess
 import sys
 import urllib.parse
 import uuid
+from collections import defaultdict
 from collections.abc import Callable, Iterable
 from functools import cache
 from plistlib import load as plistload
@@ -400,6 +401,8 @@ def increment_filename_with_count(
     filepath: str | pathlib.Path,
     count: int = 0,
     stat_cache: DirectoryStatCache | None = None,
+    *,
+    ignore_existing: Callable[[pathlib.Path], bool] | None = None,
 ) -> tuple[str, int]:
     """Return filename (1).ext, etc if filename.ext exists
 
@@ -410,6 +413,7 @@ def increment_filename_with_count(
         filepath: str or pathlib.Path; full path, including file name
         count: int; starting increment value
         stat_cache: Optional DirectoryStatCache for efficient directory listing on network volumes
+        ignore_existing: Optional predicate for existing paths that may share the stem
 
     Returns:
         tuple of new filepath (or same if not incremented), count
@@ -418,19 +422,29 @@ def increment_filename_with_count(
     """
     dest = filepath if isinstance(filepath, pathlib.Path) else pathlib.Path(filepath)
 
-    # Use stat cache for directory listing if available, otherwise fall back to list_directory
     if stat_cache is not None:
-        dest_files = stat_cache.list_directory(dest.parent, startswith=dest.stem)
-        # list_directory from stat_cache returns just filenames, need to extract stems
-        dest_files = [pathlib.Path(f).stem.lower() for f in dest_files]
+        filenames = stat_cache.list_directory(dest.parent, startswith=dest.stem)
+    elif ignore_existing is None:
+        filenames = list_directory(dest.parent, startswith=dest.stem)
     else:
-        dest_files = list_directory(dest.parent, startswith=dest.stem)
-        dest_files = [f.stem.lower() for f in dest_files]
+        # Keep differently cased directory entries distinct for ownership checks.
+        filenames = list_directory(dest.parent, case_sensitive=True)
+
+    files_by_stem: dict[str, list[pathlib.Path]] = defaultdict(list)
+    prefix = normalize_fs_path(dest.stem).lower()
+    for filename in filenames:
+        path = pathlib.Path(filename)
+        stem = path.stem.lower()
+        if stem.startswith(prefix):
+            files_by_stem[stem].append(path)
 
     dest_new = f"{dest.stem} ({count})" if count else dest.stem
     dest_new = normalize_fs_path(dest_new)
 
-    while dest_new.lower() in dest_files:
+    while any(
+        ignore_existing is None or not ignore_existing(dest.parent / path)
+        for path in files_by_stem[dest_new.lower()]
+    ):
         count += 1
         dest_new = normalize_fs_path(f"{dest.stem} ({count})")
     dest = dest.parent / f"{dest_new}{dest.suffix}"

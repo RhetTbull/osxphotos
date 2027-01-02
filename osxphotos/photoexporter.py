@@ -707,18 +707,29 @@ class PhotoExporter:
                         str(dest.parent / f"{dest.stem} ({count}){dest.suffix}")
                     )
                 return pathlib.Path(candidate)
-            else:
-                original_dest = dest
-                count = 0
-                dest, count = increment_filename_with_count(
-                    original_dest, count, stat_cache=stat_cache
+
+            def _owns_existing_export(path: pathlib.Path) -> bool:
+                # The export DB lookup ignores case. Verify the recorded name so
+                # a second file with different case cannot inherit ownership.
+                record = export_db.get_file_record(path)
+                return (
+                    record is not None
+                    and record.uuid == self.photo.uuid
+                    and normalize_fs_path(pathlib.Path(record.filepath).name)
+                    == normalize_fs_path(path.name)
                 )
-                while export_db.get_uuid_for_file(dest) is not None:
-                    count += 1
-                    dest, count = increment_filename_with_count(
-                        original_dest, count, stat_cache=stat_cache
-                    )
-                return pathlib.Path(dest)
+
+            count = 0
+            while True:
+                candidate, count = increment_filename_with_count(
+                    dest,
+                    count,
+                    stat_cache=stat_cache,
+                    ignore_existing=_owns_existing_export,
+                )
+                if export_db.get_uuid_for_file(candidate) is None:
+                    return pathlib.Path(candidate)
+                count += 1
 
         # fail safe...I can't think of a case that gets here
         return dest
