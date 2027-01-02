@@ -13,6 +13,7 @@ if is_macos:
     from osxphotos.cli import import_cli
     from osxphotos.cli.import_cli import (
         group_files_to_import,
+        group_files_to_import_by_type,
         rename_edited_group,
         sort_paths,
     )
@@ -497,7 +498,6 @@ def test_group_files_to_import_raw_pair_order(tmp_path, raw_name, jpeg_name):
                 ("IMG_1234.jpeg",),
                 ("IMG_1234.dng",),
                 ("IMG_1234.orf",),
-                ("IMG_1234.AAE",),
             ],
         ),
         (
@@ -527,3 +527,91 @@ def test_group_files_to_import_multiple_raw_with_jpeg(
         no_progress=True,
     )
     assert [tuple(p.name for p in group) for group in results] == expected_groups
+
+
+@pytest.mark.parametrize(
+    "filenames,edited_suffix,expected_groups,expected_skipped",
+    [
+        # #1736: edited file with non-matching --edited-suffix leaves AAE unmatched
+        (
+            ("wedding.AAE", "wedding_edited.jpeg"),
+            "foo",
+            [("wedding_edited.jpeg",)],
+            ["wedding.AAE"],
+        ),
+        # Standalone AAE files (upper/lower case)
+        (("wedding.AAE",), "_edited", [], ["wedding.AAE"]),
+        (("photo.aae",), "_edited", [], ["photo.aae"]),
+        # Multiple AAE files with no original image or video
+        (
+            ("IMG_1234.AAE", "IMG_O1234.AAE"),
+            "_edited",
+            [],
+            ["IMG_1234.AAE", "IMG_O1234.AAE"],
+        ),
+        # Valid image + AAE pairs must be kept with nothing skipped
+        (
+            ("IMG_1234.JPG", "IMG_1234.AAE"),
+            "_edited",
+            [("IMG_1234.JPG", "IMG_1234.AAE")],
+            [],
+        ),
+        (
+            ("IMG_1234.JPG", "IMG_O1234.AAE"),
+            "_edited",
+            [("IMG_1234.JPG", "IMG_O1234.AAE")],
+            [],
+        ),
+    ],
+)
+def test_group_files_to_import_strips_orphaned_aae(
+    tmp_path, filenames, edited_suffix, expected_groups, expected_skipped
+):
+    """Orphaned AAE files with no matching original are stripped from import groups."""
+    files = _copy_stub_media(tmp_path, filenames)
+    messages: list[str] = []
+    results = group_files_to_import(
+        files=files,
+        auto_live=False,
+        edited_suffix=edited_suffix,
+        relative_filepath=None,
+        exiftool_path=None,
+        sidecar=False,
+        sidecar_filename_template=None,
+        verbose=messages.append,
+        no_progress=True,
+    )
+    assert [tuple(p.name for p in group) for group in results] == expected_groups
+    assert len(messages) == len(expected_skipped)
+    for name, msg in zip(expected_skipped, messages):
+        assert name in msg
+        assert "no matching original" in msg
+
+
+def test_group_files_to_import_by_type_default_verbose(tmp_path):
+    """group_files_to_import_by_type stays callable without the optional verbose argument."""
+    (aae_file,) = _copy_stub_media(tmp_path, ("wedding.AAE",))
+    assert (
+        group_files_to_import_by_type(
+            [(aae_file,)],
+            auto_live=False,
+            edited_suffix="_edited",
+            relative_filepath=None,
+            exiftool_path=None,
+            sidecar=False,
+            sidecar_filename_template=None,
+        )
+        == []
+    )
+    assert (
+        group_files_to_import_by_type(
+            [],
+            auto_live=False,
+            edited_suffix="_edited",
+            relative_filepath=None,
+            exiftool_path=None,
+            sidecar=False,
+            sidecar_filename_template=None,
+        )
+        == []
+    )
