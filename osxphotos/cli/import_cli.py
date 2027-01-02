@@ -2789,6 +2789,7 @@ def group_files_to_import(
         exiftool_path,
         sidecar,
         sidecar_filename_template,
+        verbose,
     )
 
 
@@ -2800,15 +2801,23 @@ def group_files_to_import_by_type(
     exiftool_path: str | None,
     sidecar: bool,
     sidecar_filename_template: str | None,
+    verbose: Callable[..., None] | None = None,
 ) -> list[tuple[pathlib.Path, ...]]:
     """Given a list of import tuples created by group_files_to_import, validate the types and adjust the groups if needed
 
     The returned list of tuples will include all file groups that should be imported together;
     any files that should not be imported with a group will be moved to a group of 1 file
-    to be imported individually.
+    to be imported individually. Standalone .AAE files with no matching original are dropped.
     """
     new_files_to_import = []
     for file_tuple in files_to_import:
+        if all(f.suffix.lower() == ".aae" for f in file_tuple):
+            if verbose:
+                for f in file_tuple:
+                    verbose(
+                        f"Skipping import of AAE file with no matching original: {f}"
+                    )
+            continue
         if file_type := file_type_for_import_group(
             file_tuple,
             auto_live,
@@ -2836,8 +2845,15 @@ def group_files_to_import_by_type(
             else:
                 new_files_to_import.append(file_tuple)
         else:
-            # unpack into tuples of single files
-            new_files_to_import.extend((f,) for f in file_tuple)
+            # unpack into tuples of single files, skipping orphaned AAE files
+            for f in file_tuple:
+                if f.suffix.lower() == ".aae":
+                    if verbose:
+                        verbose(
+                            f"Skipping import of AAE file with no matching original: {f}"
+                        )
+                else:
+                    new_files_to_import.append((f,))
     return new_files_to_import
 
 
